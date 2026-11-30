@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>CI/CD конвейерлерін өндірісте оңтайландыру | ИС 3-1 оқу практикасы</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=790ff412">
+<script>(function(){var d=document.documentElement,mq=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"),s=null;
+try{s=localStorage.getItem("theme")}catch(e){}
+function apply(){var dark=s?s==="dark":!!(mq&&mq.matches);d.classList.toggle("dark",dark);
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?"#000000":"#ffffff"}
+apply();if(mq&&mq.addEventListener)mq.addEventListener("change",function(){if(!s)apply()});
+window.toggleTheme=function(){s=d.classList.contains("dark")?"light":"dark";try{localStorage.setItem("theme",s)}catch(e){}apply()};
+document.addEventListener("DOMContentLoaded",apply)})();</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1520'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='16' fill='%2339e58c'%3E&gt;_%3C/text%3E%3C/svg%3E">
+<script>window.QUIZ = [{"id": "cc01", "q": "Конвейерді оңтайландыруды неден бастаған дұрыс?", "o": ["Қуатты runner сатып алудан", "Барлық job-ты бірден параллель етуден", "Өлшеуден: ең баяу job пен критикалық жолды табудан", "Тесттердің бір бөлігін өшіруден"]}, {"id": "cc02", "q": "Конвейердің ұзақтығы (wall time) мен runner уақытының айырмашылығы?", "o": ["Айырмашылығы жоқ", "Wall time — әзірлеуші күтетін уақыт, runner уақыты — барлық job ұзақтығының қосындысы (құны)", "Runner уақыты әрқашан аз", "Wall time тек тесттерді қамтиды"]}, {"id": "cc03", "q": "10 іске қосудың ұзақтығы: 5, 5, 6, 6, 6, 7, 7, 8, 9, 30 мин. p95 қаншаға тең?", "o": ["8,9 мин", "6 мин", "9 мин", "30 мин"]}, {"id": "cc04", "q": "install (5 мин) → test (8 мин) → deploy (1 мин); lint (1 мин) мен docs (2 мин) тәуелсіз. Runner шексіз болса, конвейер кемінде неше минут?", "o": ["17", "14", "8", "9"]}, {"id": "cc05", "q": "Тәуелділіктер кэшінің кілтіне не кіруі керек?", "o": ["Коммит уақыты", "Барлық *.py файлдардың хэші", "ОЖ, Python нұсқасы және requirements.txt-тің хэші", "Тек жоба атауы"]}, {"id": "cc06", "q": "Кэш кілтіне hashFiles('src/**/*.py') қосылса не болады?", "o": ["Кэш жылдамырақ", "Кодтың кез келген өзгерісінде miss — тәуелділіктер кэші іс жүзінде жұмыс істемейді", "Ештеңе өзгермейді", "Кэш ешқашан жарамсызданбайды"]}, {"id": "cc07", "q": "requirements.txt-ке жаңа пакет қосылды, бірақ кілт өзгермеді (қате кілт). Қандай тәуекел?", "o": ["Конвейер баяулайды", "Ескі кэшпен тест өтеді, ал жаңа пакеті жоқ prod құлайды", "Кэш өзі тазаланады", "Ешқандай тәуекел жоқ"]}, {"id": "cc08", "q": "Нәтиже кэшінің (skip_if_hit) тәуелділіктер кэшінен айырмашылығы?", "o": ["Айырмашылығы жоқ", "Кірісі өзгермесе job мүлдем орындалмайды", "Тек Docker-де жұмыс істейді", "Кэш әр іске қосуда өшіріледі"]}, {"id": "cc09", "q": "4 runner-мен параллель конвейер 8,3 с, 6 runner-мен де 8,3 с. Неге?", "o": ["Runner-лер баяу", "Кэш істемейді", "Уақытты критикалық жол (install → test → deploy) анықтайды, runner саны емес", "Python баяу"]}, {"id": "cc10", "q": "«Кезек» (queue time) нені білдіреді?", "o": ["Тесттің ұзақтығы", "Job дайын, бірақ бос runner жоқ", "Push пен коммит арасындағы уақыт", "Кэшті жүктеу уақыты"]}, {"id": "cc11", "q": "Тесттерді бөліктерге (shard) неге файлдар саны бойынша емес, уақыты бойынша бөлеміз?", "o": ["Солай оңай", "Файлдардың ұзақтығы әртүрлі: санмен бөлсек, бір бөлік басқаларынан әлдеқайда ұзақ болады", "Файлдар саны белгісіз", "GitHub солай талап етеді"]}, {"id": "cc12", "q": "Тесттер 12 мин, 4 бөлікке бөлінді, бірақ бір файлдың өзі 5 мин. Тест кезеңі кемінде неше минут?", "o": ["3", "4", "5", "12"]}, {"id": "cc13", "q": "GitHub Actions-тағы concurrency: cancel-in-progress: true не береді?", "o": ["Барлық job қатар жүреді", "Сол тармаққа жаңа push келсе, ескі (енді қажетсіз) конвейер тоқтатылады", "Кэшті өшіреді", "Конвейерді қайталайды"]}, {"id": "cc14", "q": "Dockerfile-да қай рет дұрыс?", "o": ["COPY . . → RUN pip install", "RUN pip install → COPY requirements.txt", "COPY requirements.txt → RUN pip install → COPY src/", "Рет маңызды емес"]}, {"id": "cc15", "q": "Fail fast принципі CI-да не береді?", "o": ["Барлық job әрқашан орындалады", "Бір job құласа, қалғандары тоқтап, әзірлеуші қатені тез көреді және runner-минут үнемделеді", "Тесттер өткізіліп жіберіледі", "Конвейер өзі қатені түзетеді"]}, {"id": "cc16", "q": "40 іске қосудың 34-інде кэш hit болды. Hit rate қанша?", "o": ["34%", "85%", "15%", "6%"]}];</script>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+<a class="brand" href="index.html"><span class="u">student</span><span class="at">@</span><span class="h">is31</span><span class="p">:~$</span><i class="cur"></i></a>
+<nav class="nav"><a href="index.html">тақырыптар</a><a href="games.html">ойындар</a><a href="cabinet.html">кабинет</a></nav>
+<div class="user" id="user"></div>
+<button class="theme-btn" type="button" onclick="toggleTheme()" title="Қараңғы режим / жарық режим" aria-label="Қараңғы режим"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main class="wrap">
+<div class="path"><a href="index.html">~/practicum</a>/<b>19_cicd</b><span class="jump"><a href="inventory.html">07</a><a href="licenses.html">08</a><a href="anomaly.html">09</a><a href="sla.html">10</a><a href="gateway.html">11</a><a href="openapi.html">12</a><a href="deploy.html">13</a><a href="envconfig.html">14</a><a href="mesh.html">15</a><a href="tracing.html">16</a><a href="logs.html">17</a><a href="devops.html">18</a><a href="cicd.html" class="on">19</a><a href="registry.html">20</a></span></div>
+<div class="thead">
+<div><p class="tag-n">ПРАКТИКАЛЫҚ ЖҰМЫС №19</p>
+<h1>CI/CD конвейерлерін өндірісте оңтайландыру</h1>
+<p class="lead">Баяу конвейерді өлшеп жылдамдату: өнімділік көрсеткіштері (p95, runner уақыты, критикалық жол), кэштеу, DAG бойынша параллельдеу, тесттерді бөлу, fail fast, GitHub Actions және Docker кэші.</p></div>
+<ul class="meta"><li><span>уақыты</span>6 сағат</li><li><span>бейне</span>1:45</li><li><span>тест</span>10 сұрақ, 3 әрекет</li><li><span>тіл</span>Python 3.10+</li></ul>
+</div>
+<div class="goals"><span>Сабақтан кейін сен:</span><b>Конвейерлердің өнімділік көрсеткіштерін сипаттайды</b><b>Кэштеу мен параллельдеуді түсіндіреді</b><b>Оңтайландырылған CI/CD конвейерін құрастырады</b></div>
+<nav class="tabs-t" id="tabs"><a href="#theory" data-tab="theory"><span>1</span>Теория</a><a href="#video" data-tab="video"><span>2</span>Бейне</a><a href="#files" data-tab="files"><span>3</span>Файлдар</a><a href="#tasks" data-tab="tasks"><span>4</span>Тапсырмалар</a><a href="#test" data-tab="test"><span>5</span>Тест</a><a href="#ctf" data-tab="ctf"><span>6</span>CTF</a><a href="#submit" data-tab="submit"><span>7</span>Тапсыру</a></nav>
+<section class="pane" id="theory"><div class="theory"><section>
+<h2>1. Неге конвейердің жылдамдығы маңызды?</h2>
+<p>CI/CD конвейері әр push-тан кейін іске қосылады. Ол 20 минут жүрсе, әзірлеуші не күтіп отырады, не басқа жұмысқа ауысып, контекстті жоғалтады. Күніне 40 push — командаға 12–13 сағат «бос күту», ал бұлттағы CI әр runner-минут үшін ақы алады. Сондықтан конвейер де өнім сияқты: оны <b>өлшейді</b>, <b>талдайды</b> және <b>оңтайландырады</b>.</p>
+<div class="callout">Ереже: алдымен өлшеу. Көрсеткішсіз «жылдамдату» — болжам. Ең баяу job пен критикалық жолды тапқаннан кейін ғана өзгерту керек.</div>
+</section>
+<section>
+<h2>2. Өнімділік көрсеткіштері</h2>
+<table>
+<tr><th>Көрсеткіш</th><th>Мағынасы</th><th>Неге керек</th></tr>
+<tr><td>Ұзақтығы (wall time)</td><td>push-тан нәтижеге дейінгі уақыт</td><td>әзірлеуші қанша күтеді; DORA lead time-тың бір бөлігі</td></tr>
+<tr><td>p50 / p95</td><td>медиана және «нашар жағдай»</td><td>бір 30 минуттық іске қосу орташаны бұрмалайды, p95 оны көрсетеді</td></tr>
+<tr><td>Runner уақыты</td><td>барлық job ұзақтығының қосындысы</td><td>CI шотындағы ақы (runner-минут)</td></tr>
+<tr><td>Кезек (queue time)</td><td>job дайын, бірақ бос runner жоқ</td><td>runner жетіспейтінін көрсетеді</td></tr>
+<tr><td>Критикалық жол</td><td>needs бойынша ең ұзақ тізбек</td><td>runner шексіз болса да, конвейер мұнан жылдам бітпейді</td></tr>
+<tr><td>Сәттілік деңгейі</td><td>сәтті іске қосулардың үлесі, %</td><td>тұрақсыз тесттер мен сынғыш конвейерді табады</td></tr>
+<tr><td>MTTR</td><td>«қызылдан» «жасылға» дейінгі уақыт</td><td>құлаған конвейерді қаншалықты тез жөндейміз</td></tr>
+<tr><td>Кэш тиімділігі</td><td>hit / (hit + miss)</td><td>кэш шынымен жұмыс істей ме</td></tr>
+</table>
+<pre><code>$ python3 metrics.py
+  job        басталды    күтті ұзақтығы   үлесі
+  install        0.0      0.0      4.8     25%
+  test           6.7      1.9      7.5     39%
+  Критикалық жол: install → test → deploy = 13.1 с
+  Ең баяу job: test (7.5 с) — оңтайландыруды осыдан бастаңыз</code></pre>
+</section>
+<section>
+<h2>3. Кэштеу</h2>
+<p><b>Кэш</b> — бұрын жасалған жұмыстың нәтижесін <b>кілт</b> бойынша сақтап, келесі іске қосуда қайта пайдалану. Кілт нәтижеге әсер ететін барлық нәрседен құралады. Кіріс өзгерсе — кілт өзгереді — <b>miss</b>; өзгермесе — <b>hit</b>.</p>
+<pre><code>deps-linux-py3.12-<span class="c">65ec9627b7cc</span>    <span class="c"># ОЖ · Python нұсқасы · sha256(requirements.txt)</span></code></pre>
+<div class="cards">
+<div class="card"><h4>Тәуелділіктер кэші</h4><p>.deps, ~/.cache/pip, node_modules қалпына келеді; команда бәрібір іске қосылады, бірақ бірден бітеді</p></div>
+<div class="card"><h4>Нәтиже кэші</h4><p>кірісі өзгермесе job мүлдем орындалмайды (құжаттама, жиналған артефакт)</p></div>
+<div class="card"><h4>Invalidation</h4><p>кэш дұрыс жарамсызданбаса — ескі пакетпен тест өтеді, ал prod құлайды</p></div>
+<div class="card"><h4>restore-keys</h4><p>толық сәйкестік жоқ болса — ең жақын ескі кэш, тек айырмашылық жүктеледі</p></div>
+</div>
+<pre><code>- uses: actions/cache@v4
+  with:
+    path: .deps
+    key: deps-${{ runner.os }}-py3.12-${{ hashFiles('requirements.txt') }}
+    restore-keys: deps-${{ runner.os }}-py3.12-</code></pre>
+</section>
+<section>
+<h2>4. Параллельдеу: конвейер — DAG</h2>
+<p>Конвейер — бағытталған ациклдік граф: job-тар — түйіндер, <code>needs</code> — бағыттар. Бір-біріне тәуелді емес job-тар қатар орындалады. Параллельдеу <b>күтуді</b> азайтады, бірақ <b>құнды</b> азайтпайды. Шегі — критикалық жол (Амдал заңы).</p>
+<div class="flow">
+<div>lint · docs · install<small>тәуелсіз, қатар</small></div><span>→</span>
+<div>test · build · audit<small>install-дан кейін, қатар</small></div><span>→</span>
+<div>deploy<small>бәрі сәтті болса</small></div>
+</div>
+<table>
+<tr><th>Конвейер</th><th>Ұзақтығы</th><th>Runner уақыты</th></tr>
+<tr><td>базалық (бірінен соң бірі)</td><td>19.0 с</td><td>19.0 с</td></tr>
+<tr><td>+ кэш</td><td>12.4 с</td><td>12.4 с</td></tr>
+<tr><td>+ параллель (4 runner)</td><td>8.3 с</td><td>12.4 с</td></tr>
+<tr><td>+ тесттерді бөлу (6 runner)</td><td>3.8 с</td><td>13.0 с</td></tr>
+</table>
+</section>
+<section>
+<h2>5. Тесттерді бөлу (sharding) және fail fast</h2>
+<p>Ең ұзақ job көбіне — тесттер. Оларды N бөлікке бөліп, N runner-де қатар орындаймыз. Бөлу файлдар саны бойынша емес, <b>өткен іске қосудың уақыты</b> бойынша: ең ұзақ файлдан бастап, әр файл ең бос бөлікке салынады (LPT). GitHub Actions-та — <code>strategy.matrix</code>.</p>
+<pre><code>$ python3 run_tests.py --shard 1/3
+Бөлік 1/3: 1 файл, болжам 2.8 с     <span class="c"># test_export.py — бір өзі ең ұзақ</span>
+$ python3 run_tests.py --shard 3/3
+Бөлік 3/3: 4 файл, болжам 2.6 с</code></pre>
+<p><b>Fail fast</b>: бір бөлік құласа, қалғандары тоқтатылады, deploy өткізіледі — әзірлеуші қатені бірнеше секундта көреді. Жылдам тексерістер (lint) бірінші тұрады.</p>
+</section>
+<section>
+<h2>6. GitHub Actions және Docker кэші</h2>
+<div class="cards">
+<div class="card"><h4>concurrency</h4><p>cancel-in-progress: жаңа push ескі конвейерді тоқтатады</p></div>
+<div class="card"><h4>paths-ignore</h4><p>тек docs/ немесе *.md өзгерсе — конвейер іске қосылмайды</p></div>
+<div class="card"><h4>timeout-minutes</h4><p>«ілініп қалған» job runner-ді сағаттап жемейді</p></div>
+<div class="card"><h4>upload-artifact</h4><p>артефакт бір рет жиналады, deploy оны жүктеп алады</p></div>
+</div>
+<p>Dockerfile-дағы әр нұсқау — бір қабат. Қабаттың кірісі өзгермесе, ол <b>CACHED</b>. Сондықтан сирек өзгеретіні жоғарыда, жиі өзгеретін код төменде:</p>
+<pre><code>COPY requirements.txt fake_pip.py ./
+RUN python fake_pip.py          <span class="c"># requirements.txt өзгермесе — CACHED</span>
+COPY src/ src/                  <span class="c"># код әр коммитте өзгереді — соңында</span></code></pre>
+<div class="callout warn">ЖАМАН: <code>COPY . .</code> сосын <code>RUN pip install</code> — кез келген файл өзгерсе, барлық тәуелділік қайта орнатылады.</div>
+</section>
+</div><div class="next"><a class="btn ghost" href="#video">Келесі қадам: Бейне</a></div></section>
+<section class="pane" id="video"><div class="video" id="video-box" data-topic="cicd"></div>
+<p class="note">Бейне дыбыссыз, субтитрлері бар (1:45).</p><div class="next"><a class="btn ghost" href="#files">Келесі қадам: Файлдар</a></div></section>
+<section class="pane" id="files">
+<div class="files">
+<a class="file" href="files/praktikalyk_19_cicd.pdf" target="_blank"><b>praktikalyk_19_cicd.pdf</b><span>тапсырмалар PDF</span><em>ашу</em></a>
+</div>
+<div class="howto"><p>Бастапқы код (<b>19_cicd</b> қалтасы) сабақта оқытушыдан беріледі. Қалай іске қосу керек:</p>
+<pre><code><span class="c"># 1. VS Code-та File → Open Folder → 19_cicd</span>
+<span class="c"># 2. VS Code ішінде терминал ашыңыз: Terminal → New Terminal</span>
+<span class="c"># 3. README.txt ішіндегі командаларды орындаңыз, мысалы:</span>
+python main.py        <span class="c"># Mac-та: python3 main.py</span></code></pre></div>
+<div class="next"><a class="btn ghost" href="#tasks">Келесі қадам: Тапсырмалар</a></div></section>
+<section class="pane" id="tasks"><div class="tasks"><table class="task-info">
+<tr><td>Мақсаты</td><td>Баяу CI/CD конвейерін өлшеп, өндірістегі тәсілдермен жылдамдату: өнімділік көрсеткіштерін (ұзақтығы, p50/p95, runner уақыты, кезек, критикалық жол, кэш тиімділігі, сәттілік деңгейі, MTTR) жинау, тәуелділіктер мен нәтижелерді кэштеу, job-тарды DAG бойынша параллельдеу, тесттерді бөліктерге бөлу (sharding), fail fast, Docker қабаттарының кэші және GitHub Actions-та оңтайландырылған конвейер құру.</td></tr>
+<tr><td>Оқыту нәтижелері</td><td>1. Конвейерлердің өнімділік көрсеткіштерін сипаттайды.<br>2. Кэштеу мен параллельдеуді түсіндіреді.<br>3. Оңтайландырылған CI/CD конвейерін құрастырады.</td></tr>
+<tr><td>Уақыты</td><td>135 минут (6 сағаттық тақырыптың практикалық бөлігі, 3 сабақ)</td></tr>
+<tr><td>Жұмыс түрі</td><td>Жеке немесе жұппен. Дайын файл берілмейді: әр файлды өзіңіз жасап, кодын жазасыз (код осы парақта толық берілген), іске қосып, тексересіз.</td></tr>
+<tr><td>Қажетті құралдар</td><td>Компьютер, VS Code, Python 3.10+ (тек стандартты кітапхана); қосымша: Docker, Git, GitHub аккаунты</td></tr>
+</table>
+<h3>Жағдаят</h3>
+<p>«Электронды журнал» жобасының CI конвейері әр push-тан кейін 19 минут жүреді: әзірлеушілер нәтижені күтіп отырады, күніне 40 push — командаға 12 сағат «бос күту», ал CI шоты ай сайын өсіп келеді. Тимлид тапсырма берді: конвейерді өлшеп, ең баяу жерін табу, кэштеу мен параллельдеу арқылы кемінде 4 есе жылдамдату және нәтижені сандармен дәлелдеу. Біздің оқу конвейерімізде 1 секунд нақты конвейердің шамамен 1 минутына сәйкес келеді.</p>
+<div class="callout"><b>Жұмыс тәртібі.</b> Барлық файлды нөлден жасайсыз. Әр тапсырмадан кейін <code>python3 metrics.py</code> іске қосып, конвейердің қаншалықты жылдамдағанын көріңіз — бұл сіздің прогресіңіз. Mac-та <code>python3</code>, Windows-та <code>python</code> (pipeline.json ішіндегі <code>{py}</code> белгісін ci.py өзі дұрыс Python-ға ауыстырады). Нүктемен басталатын қалталар (.deps, .ci_cache, .github) Mac Finder-де көрінбейді — VS Code-та көрінеді.</div>
+<h3>Жұмысқа дайындық</h3>
+<ol><li>Жұмыс үстелінде <code>19_cicd</code> қалтасын жасап, VS Code-та ашыңыз (File → Open Folder). Терминал ашыңыз: Terminal → New Terminal.</li><li>Python-ды тексеріңіз: <code>python3 --version</code> → 3.10 немесе жоғары.</li><li>Жұмыс соңындағы құрылым: make_project.py, fake_pip.py, ci.py, pipeline.json, metrics.py, run_tests.py, Dockerfile, .dockerignore, .github/workflows/ci.yml және жоба қалталары (src/, tests/, scripts/, docs/). runs.jsonl, logs/ және .ci_cache/ — оларды ci.py өзі жасайды.</li></ol>
+<h3>Тапсырмалар</h3>
+<h4>1-тапсырма. Жоба және «баяу» конвейердің қадамдары (15 мин, 10 ұпай)</h4>
+<p>Оңтайландыратын жобаны жасаймыз. make_project.py «Электронды журнал» жобасын генерациялайды: 6 модуль және олардың тесттері (екеуі — баяу интеграциялық тесттер), құрастыру, құжаттама, қауіпсіздік тексерісі және орналастыру скрипттері. fake_pip.py — <code>pip install -r requirements.txt</code> командасының симуляциясы: әр пакетті «интернеттен» шамамен 0,6 секундта жүктейді. Нақты жобаларда дәл осы қадам конвейердің ең баяу бөлігі болуы жиі кездеседі.</p>
+<p><b>Файл: make_project.py</b></p>
+<pre><code># make_project.py — «Электронды журнал» жобасын жасайды (оңтайландыратын конвейердің жобасы)
+#   python3 make_project.py
+import os
+
+# модуль -&gt; оның тестінің ұзақтығы (секунд): report және export — баяу интеграциялық тесттер
+MODULES = {&quot;auth&quot;: 0.4, &quot;students&quot;: 0.6, &quot;schedule&quot;: 0.5, &quot;grades&quot;: 0.9, &quot;report&quot;: 2.2, &quot;export&quot;: 2.8}
+
+REQUIREMENTS = &quot;&quot;&quot;flask==3.0.3
+requests==2.32.3
+jinja2==3.1.4
+sqlalchemy==2.0.36
+pydantic==2.9.2
+openpyxl==3.1.5
+reportlab==4.2.5
+redis==5.2.0
+&quot;&quot;&quot;
+
+TEST = &#x27;&#x27;&#x27;import os
+import sys
+import time
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), &quot;..&quot;, &quot;src&quot;))
+from journal import {m}  # noqa: E402
+
+
+class Test{M}(unittest.TestCase):
+    def test_handle(self):
+        time.sleep({d})                  # баяу тесттің симуляциясы
+        self.assertEqual({m}.handle(21), 42)
+
+    def test_name(self):
+        time.sleep({d})
+        self.assertEqual({m}.NAME, &quot;{m}&quot;)
+&#x27;&#x27;&#x27;
+
+SCRIPTS = {
+    &quot;scripts/build.py&quot;: &#x27;&#x27;&#x27;import os
+import time
+import zipfile
+
+time.sleep(2.0)                          # компиляция, минификация симуляциясы
+os.makedirs(&quot;dist&quot;, exist_ok=True)
+ver = open(&quot;VERSION&quot;).read().strip()
+with zipfile.ZipFile(&quot;dist/journal-%s.zip&quot; % ver, &quot;w&quot;) as z:
+    for root, _, files in os.walk(&quot;src&quot;):
+        for f in files:
+            z.write(os.path.join(root, f))
+print(&quot;артефакт: dist/journal-%s.zip&quot; % ver)
+&#x27;&#x27;&#x27;,
+    &quot;scripts/docs.py&quot;: &#x27;&#x27;&#x27;import glob
+import os
+import time
+
+time.sleep(1.8)                          # құжаттама генераторының симуляциясы
+os.makedirs(&quot;docs/site&quot;, exist_ok=True)
+for md in glob.glob(&quot;docs/*.md&quot;):
+    name = os.path.basename(md)[:-3] + &quot;.html&quot;
+    text = open(md, encoding=&quot;utf-8&quot;).read()
+    open(&quot;docs/site/&quot; + name, &quot;w&quot;, encoding=&quot;utf-8&quot;).write(&quot;&lt;pre&gt;%s&lt;/pre&gt;&quot; % text)
+print(&quot;құжаттама: docs/site&quot;)
+&#x27;&#x27;&#x27;,
+    &quot;scripts/audit.py&quot;: &#x27;&#x27;&#x27;import time
+
+VULNERABLE = {&quot;requests==2.31.0&quot;, &quot;jinja2==3.1.2&quot;, &quot;flask==2.2.0&quot;}   # осалдығы белгілі нұсқалар (мысал)
+time.sleep(2.0)                          # осалдықтар базасымен салыстыру симуляциясы
+bad = [s.strip() for s in open(&quot;requirements.txt&quot;) if s.strip() in VULNERABLE]
+if bad:
+    raise SystemExit(&quot;ОСАЛ ПАКЕТТЕР: &quot; + &quot;, &quot;.join(bad))
+print(&quot;осал пакет жоқ&quot;)
+&#x27;&#x27;&#x27;,
+    &quot;scripts/deploy.py&quot;: &#x27;&#x27;&#x27;import glob
+import os
+import shutil
+import time
+
+art = sorted(glob.glob(&quot;dist/*.zip&quot;))
+if not art:
+    raise SystemExit(&quot;артефакт жоқ: алдымен build&quot;)
+time.sleep(0.8)                          # серверге жеткізу симуляциясы
+os.makedirs(&quot;deploy&quot;, exist_ok=True)
+shutil.copy(art[-1], &quot;deploy/&quot;)
+print(&quot;орналастырылды:&quot;, os.path.basename(art[-1]))
+&#x27;&#x27;&#x27;,
+}
+
+os.makedirs(&quot;src/journal&quot;, exist_ok=True)
+os.makedirs(&quot;tests&quot;, exist_ok=True)
+os.makedirs(&quot;scripts&quot;, exist_ok=True)
+os.makedirs(&quot;docs&quot;, exist_ok=True)
+open(&quot;src/journal/__init__.py&quot;, &quot;w&quot;).write(&quot;&quot;)
+open(&quot;tests/__init__.py&quot;, &quot;w&quot;).write(&quot;&quot;)
+for m, d in MODULES.items():
+    with open(&quot;src/journal/%s.py&quot; % m, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+        f.write(&#x27;&quot;&quot;&quot;journal.%s модулі&quot;&quot;&quot;\nNAME = &quot;%s&quot;\n\n\ndef handle(n):\n    return n * 2\n&#x27; % (m, m))
+    with open(&quot;tests/test_%s.py&quot; % m, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+        f.write(TEST.format(m=m, M=m.capitalize(), d=d / 2))
+for path, code in SCRIPTS.items():
+    open(path, &quot;w&quot;, encoding=&quot;utf-8&quot;).write(code)
+open(&quot;requirements.txt&quot;, &quot;w&quot;).write(REQUIREMENTS)
+open(&quot;VERSION&quot;, &quot;w&quot;).write(&quot;1.0.0\n&quot;)
+open(&quot;docs/index.md&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;).write(&quot;# Электронды журнал\n\nПайдаланушы нұсқаулығы.\n&quot;)
+open(&quot;docs/api.md&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;).write(&quot;# API\n\nGET /api/grades\n&quot;)
+print(&quot;Жоба жасалды: %d модуль, %d тест файлы, requirements.txt (%d пакет)&quot;
+      % (len(MODULES), len(MODULES), len(REQUIREMENTS.split())))</code></pre>
+<p><b>Файл: fake_pip.py</b></p>
+<pre><code># fake_pip.py — «pip install -r requirements.txt» симуляциясы: әр пакетті «интернеттен жүктеу» ≈ 0,6 с
+#   python3 fake_pip.py
+import os
+import time
+
+TARGET = &quot;.deps&quot;                         # пакеттер осы қалтаға орнатылады (venv / site-packages сияқты)
+
+pkgs = [s.strip() for s in open(&quot;requirements.txt&quot;, encoding=&quot;utf-8&quot;) if s.strip() and not s.startswith(&quot;#&quot;)]
+os.makedirs(TARGET, exist_ok=True)
+new = 0
+for p in pkgs:
+    name, _, ver = p.partition(&quot;==&quot;)
+    folder = os.path.join(TARGET, &quot;%s-%s&quot; % (name, ver))
+    if os.path.isdir(folder):
+        print(&quot;  бар       &quot;, p)
+        continue
+    time.sleep(0.6)                      # желі: жүктеу және орнату
+    os.makedirs(folder)
+    with open(os.path.join(folder, &quot;METADATA&quot;), &quot;w&quot;) as f:
+        f.write(&quot;Name: %s\nVersion: %s\n&quot; % (name, ver) + &quot;#&quot; * 50000)
+    new += 1
+    print(&quot;  жүктелді  &quot;, p)
+print(&quot;Орнатылды: %d, бұрыннан бар: %d&quot; % (new, len(pkgs) - new))</code></pre>
+<ol><li>Екі файлды жасап, <code>python3 make_project.py</code> іске қосыңыз → «Жоба жасалды: 6 модуль, 6 тест файлы, requirements.txt (8 пакет)». VS Code-та src/, tests/, scripts/ қалталарын қараңыз.</li><li>Конвейердің қадамдарын қолмен, кестедегі ретпен орындап, әрқайсысының уақытын жазыңыз. Mac-та команданың алдына <code>time</code> қосыңыз (<code>time python3 fake_pip.py</code>), Windows PowerShell-де: <code>Measure-Command { python fake_pip.py }</code>.</li><li><code>python3 fake_pip.py</code>-ді қайта іске қосыңыз → «бар» — пакеттер қайта жүктелмеді. Бірақ CI-да әр іске қосу ТАЗА машинада басталады: .deps қалтасын өшіріп, қайта іске қосыңыз — қайтадан 4,8 секунд.</li><li>Талдаңыз: барлық қадамның қосындысы қанша? Қай қадамдар бір-біріне тәуелді емес (мысалы, docs пен test)? Қай қадам requirements.txt өзгермесе, әр жолы бірдей нәтиже береді?</li></ol>
+<div class="table-wrap"><table><tr><th>Қадам</th><th>Команда</th><th>Уақыты (шамамен)</th></tr><tr><td>install</td><td><code>python3 fake_pip.py</code></td><td>4,8 с</td></tr><tr><td>lint</td><td><code>python3 -m compileall -q src tests</code></td><td>0,1 с</td></tr><tr><td>test</td><td><code>python3 -m unittest discover -s tests -t .</code></td><td>7,4 с (12 тест)</td></tr><tr><td>build</td><td><code>python3 scripts/build.py</code></td><td>2,0 с</td></tr><tr><td>audit</td><td><code>python3 scripts/audit.py</code></td><td>2,0 с</td></tr><tr><td>docs</td><td><code>python3 scripts/docs.py</code></td><td>1,8 с</td></tr><tr><td>deploy</td><td><code>python3 scripts/deploy.py</code></td><td>0,8 с</td></tr></table></div>
+<p class="report-note"><b>Есепке:</b> make_project.py, fake_pip.py, қадамдар уақытының кестесі (өз өлшеміңіз), сұрақтарға жауап.</p>
+<h4>2-тапсырма. Конвейер жүргізгіші және өнімділік көрсеткіштері (25 мин, 15 ұпай)</h4>
+<p>Енді қадамдарды қолмен емес, конвейер жүргізгіші іске қосады — GitHub Actions немесе GitLab CI runner-і сияқты. pipeline.json — конвейердің сипаттамасы: job-тар, олардың командалары және тәуелділіктері (needs). ci.py әр job-ты іске қосып, басталу және аяқталу уақытын runs.jsonl журналына жазады, ал metrics.py осы журналдан өнімділік көрсеткіштерін есептейді. Бұл тапсырмада ci.py job-тарды бірінен соң бірін орындайды; кэш, параллель орындау және matrix функциялары әзірге «бос» (заглушка) — оларды келесі тапсырмаларда толық кодпен ауыстырасыз.</p>
+<p><b>Файл: pipeline.json</b></p>
+<pre><code>{
+  &quot;name&quot;: &quot;базалық&quot;,
+  &quot;clean&quot;: [&quot;.deps&quot;, &quot;dist&quot;, &quot;docs/site&quot;, &quot;deploy&quot;],
+  &quot;jobs&quot;: {
+    &quot;install&quot;: {&quot;run&quot;: &quot;{py} fake_pip.py&quot;},
+    &quot;lint&quot;:    {&quot;run&quot;: &quot;{py} -m compileall -q src tests&quot;},
+    &quot;test&quot;:    {&quot;run&quot;: &quot;{py} -m unittest discover -s tests -t .&quot;, &quot;needs&quot;: [&quot;install&quot;]},
+    &quot;build&quot;:   {&quot;run&quot;: &quot;{py} scripts/build.py&quot;, &quot;needs&quot;: [&quot;install&quot;]},
+    &quot;audit&quot;:   {&quot;run&quot;: &quot;{py} scripts/audit.py&quot;, &quot;needs&quot;: [&quot;install&quot;]},
+    &quot;docs&quot;:    {&quot;run&quot;: &quot;{py} scripts/docs.py&quot;},
+    &quot;deploy&quot;:  {&quot;run&quot;: &quot;{py} scripts/deploy.py&quot;, &quot;needs&quot;: [&quot;lint&quot;, &quot;test&quot;, &quot;build&quot;, &quot;audit&quot;, &quot;docs&quot;]}
+  }
+}</code></pre>
+<p><b>Файл: ci.py</b></p>
+<pre><code># ci.py — жергілікті CI жүргізгіші: pipeline.json бойынша job-тарды іске қосады, әр job-тың уақытын өлшейді
+#   python3 ci.py                          — конвейерді іске қосу (бірінен соң бірі)
+#   python3 ci.py --workers 4 --label par  — 4 job қатар (4-тапсырма); label — салыстыруға белгі
+import argparse
+import concurrent.futures as cf
+import glob
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+PY = &#x27;&quot;%s&quot;&#x27; % sys.executable             # pipeline.json-дағы {py} → осы Python
+CACHE_DIR = &quot;.ci_cache&quot;
+
+
+# ===== Төмендегі 5 функция әзірге «бос» (заглушка). Келесі тапсырмаларда толық кодпен АУЫСТЫРАСЫЗ =====
+def cache_key(job):                      # 3-тапсырмада ауыстырасыз
+    return None
+
+
+def restore_cache(job, key):             # 3-тапсырмада ауыстырасыз
+    return &quot;—&quot;
+
+
+def save_cache(job, key):                # 3-тапсырмада ауыстырасыз
+    pass
+
+
+def expand_matrix(jobs):                  # 5-тапсырмада ауыстырасыз
+    return jobs
+
+
+def order(jobs):
+    &quot;&quot;&quot;Топологиялық сұрыптау: әр job өзінің needs-терінен кейін тұрады.&quot;&quot;&quot;
+    done, out = set(), []
+    while len(out) &lt; len(jobs):
+        ready = [n for n in jobs if n not in done and all(d in done for d in jobs[n].get(&quot;needs&quot;, []))]
+        if not ready:
+            sys.exit(&quot;ҚАТЕ: needs ішінде цикл немесе белгісіз job бар&quot;)
+        done.update(ready)
+        out += ready
+    return out
+
+
+def run_job(name, job, t0, logdir):
+    start = time.time()
+    key = cache_key(job)
+    cache = restore_cache(job, key) if key else &quot;—&quot;
+    if cache == &quot;hit&quot; and job[&quot;cache&quot;].get(&quot;skip_if_hit&quot;):
+        code = 0                         # нәтиже кэштен алынды — команда қажет емес
+    else:
+        with open(os.path.join(logdir, name + &quot;.log&quot;), &quot;w&quot;, encoding=&quot;utf-8&quot;) as log:
+            code = subprocess.run(job[&quot;run&quot;].replace(&quot;{py}&quot;, PY), shell=True, stdout=log,
+                                  stderr=subprocess.STDOUT,
+                                  env=dict(os.environ, PYTHONIOENCODING=&quot;utf-8&quot;, **job.get(&quot;env&quot;, {}))).returncode
+    if code == 0 and cache == &quot;miss&quot;:
+        save_cache(job, key)
+    end = time.time()
+    res = {&quot;status&quot;: &quot;ok&quot; if code == 0 else &quot;failed&quot;, &quot;start&quot;: round(start - t0, 2), &quot;end&quot;: round(end - t0, 2),
+           &quot;dur&quot;: round(end - start, 2), &quot;cache&quot;: cache, &quot;needs&quot;: job.get(&quot;needs&quot;, [])}
+    print(&quot;  %s %-10s %5.1f с   кэш: %s&quot; % (&quot;✓&quot; if code == 0 else &quot;✗&quot;, name, res[&quot;dur&quot;], cache), flush=True)
+    return res
+
+
+def skipped(name, job):
+    print(&quot;  – %-10s өткізілді&quot; % name)
+    return {&quot;status&quot;: &quot;skipped&quot;, &quot;start&quot;: 0, &quot;end&quot;: 0, &quot;dur&quot;: 0, &quot;cache&quot;: &quot;—&quot;, &quot;needs&quot;: job.get(&quot;needs&quot;, [])}
+
+
+def run_sequential(jobs, t0, logdir):
+    res = {}
+    for n in order(jobs):
+        if any(r[&quot;status&quot;] != &quot;ok&quot; for r in res.values()):
+            res[n] = skipped(n, jobs[n])          # fail fast: бір job құласа, қалғаны орындалмайды
+        else:
+            res[n] = run_job(n, jobs[n], t0, logdir)
+    return res
+
+
+def run_parallel(jobs, t0, logdir, workers):     # 4-тапсырмада ауыстырасыз
+    return run_sequential(jobs, t0, logdir)
+
+
+def timeline(res, wall):
+    &quot;&quot;&quot;Мәтіндік Гант диаграммасы: қай job қашан орындалды.&quot;&quot;&quot;
+    k = 50 / max(wall, 0.1)
+    for n, r in sorted(res.items(), key=lambda x: (x[1][&quot;start&quot;], x[0])):
+        if r[&quot;status&quot;] == &quot;skipped&quot;:
+            continue
+        bar = &quot; &quot; * int(r[&quot;start&quot;] * k) + &quot;█&quot; * max(1, int(r[&quot;dur&quot;] * k))
+        print(&quot;  %-10s|%-51s| %4.1f с&quot; % (n, bar, r[&quot;dur&quot;]))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;-p&quot;, &quot;--pipeline&quot;, default=&quot;pipeline.json&quot;)
+    ap.add_argument(&quot;--workers&quot;, type=int, default=1)
+    ap.add_argument(&quot;--label&quot;, default=&quot;&quot;)
+    a = ap.parse_args()
+    with open(a.pipeline, encoding=&quot;utf-8&quot;) as f:
+        pipe = json.load(f)
+    jobs = expand_matrix(pipe[&quot;jobs&quot;])
+    order(jobs)                                     # циклды алдын ала тексеру
+    for d in pipe.get(&quot;clean&quot;, []):                 # әр іске қосу «таза машинада» басталады
+        shutil.rmtree(d, ignore_errors=True)
+    n = sum(1 for _ in open(&quot;runs.jsonl&quot;, encoding=&quot;utf-8&quot;)) + 1 if os.path.exists(&quot;runs.jsonl&quot;) else 1
+    logdir = os.path.join(&quot;logs&quot;, &quot;run-%03d&quot; % n)
+    os.makedirs(logdir, exist_ok=True)
+    print(&quot;▶ Конвейер #%d «%s»: %d job, runner саны: %d&quot; % (n, a.label or pipe[&quot;name&quot;], len(jobs), a.workers))
+    t0 = time.time()
+    if a.workers &gt; 1:
+        res = run_parallel(jobs, t0, logdir, a.workers)
+    else:
+        res = run_sequential(jobs, t0, logdir)
+    wall = round(time.time() - t0, 2)
+    ok = all(r[&quot;status&quot;] == &quot;ok&quot; for r in res.values())
+    rec = {&quot;run&quot;: n, &quot;ts&quot;: time.strftime(&quot;%Y-%m-%d %H:%M:%S&quot;), &quot;label&quot;: a.label or pipe[&quot;name&quot;],
+           &quot;workers&quot;: a.workers, &quot;wall&quot;: wall, &quot;status&quot;: &quot;ok&quot; if ok else &quot;failed&quot;, &quot;jobs&quot;: res}
+    with open(&quot;runs.jsonl&quot;, &quot;a&quot;, encoding=&quot;utf-8&quot;) as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + &quot;\n&quot;)
+    timeline(res, wall)
+    print(&quot;КОНВЕЙЕР: %s · %.1f с · журналдар: %s&quot; % (&quot;СӘТТІ&quot; if ok else &quot;ҚҰЛАДЫ&quot;, wall, logdir))
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+<p><b>Файл: metrics.py</b></p>
+<pre><code># metrics.py — CI конвейерінің өнімділік көрсеткіштері (runs.jsonl бойынша)
+#   python3 metrics.py            — барлық іске қосу, жалпы метрикалар, соңғы конвейердің талдауы
+#   python3 metrics.py --compare  — белгілер (label) бойынша салыстыру: қаншалықты жылдамдады
+import json
+import math
+import sys
+from datetime import datetime
+
+
+def pct(values, p):
+    &quot;&quot;&quot;p-перцентиль: мәндердің p%-ы осыдан аспайды (p50 — медиана, p95 — «нашар жағдай»).&quot;&quot;&quot;
+    s = sorted(values)
+    return s[max(0, math.ceil(p / 100 * len(s)) - 1)]
+
+
+def critical_path(jobs):
+    &quot;&quot;&quot;Тәуелділіктер бойынша ең ұзақ тізбек: runner шексіз болса да, конвейер мұнан жылдам біте алмайды.&quot;&quot;&quot;
+    best = {}
+
+    def longest(n):
+        if n not in best:
+            prev = [longest(d) for d in jobs[n][&quot;needs&quot;]]
+            best[n] = max(prev, key=lambda p: p[0], default=(0, []))
+            best[n] = (best[n][0] + jobs[n][&quot;dur&quot;], best[n][1] + [n])
+        return best[n]
+    return max((longest(n) for n in jobs), key=lambda p: p[0])
+
+
+runs = [json.loads(s) for s in open(&quot;runs.jsonl&quot;, encoding=&quot;utf-8&quot;) if s.strip()]
+if not runs:
+    sys.exit(&quot;runs.jsonl бос: алдымен python3 ci.py&quot;)
+
+if &quot;--compare&quot; in sys.argv:
+    groups = {}
+    for r in runs:
+        if r[&quot;status&quot;] == &quot;ok&quot;:
+            groups.setdefault(r[&quot;label&quot;], []).append(r)
+    base = None
+    print(&quot;%-14s %5s %10s %13s %8s&quot; % (&quot;Белгі&quot;, &quot;саны&quot;, &quot;орташа, с&quot;, &quot;runner-сек&quot;, &quot;жылдамдау&quot;))
+    for label, rs in groups.items():
+        wall = sum(r[&quot;wall&quot;] for r in rs) / len(rs)
+        cost = sum(sum(j[&quot;dur&quot;] for j in r[&quot;jobs&quot;].values()) for r in rs) / len(rs)
+        base = base or wall
+        print(&quot;%-14s %5d %10.1f %13.1f %7.1fx&quot; % (label, len(rs), wall, cost, base / wall))
+    sys.exit()
+
+print(&quot;%-4s %-14s %3s %-7s %8s %11s %6s&quot; % (&quot;#&quot;, &quot;белгі&quot;, &quot;w&quot;, &quot;статус&quot;, &quot;уақыт,с&quot;, &quot;runner-сек&quot;, &quot;кэш&quot;))
+for r in runs:
+    cost = sum(j[&quot;dur&quot;] for j in r[&quot;jobs&quot;].values())
+    hits = sum(j[&quot;cache&quot;] == &quot;hit&quot; for j in r[&quot;jobs&quot;].values())
+    total = sum(j[&quot;cache&quot;] in (&quot;hit&quot;, &quot;miss&quot;) for j in r[&quot;jobs&quot;].values())
+    print(&quot;%-4d %-14s %3d %-7s %8.1f %11.1f %6s&quot; % (r[&quot;run&quot;], r[&quot;label&quot;][:14], r[&quot;workers&quot;], r[&quot;status&quot;],
+                                                   r[&quot;wall&quot;], cost, &quot;%d/%d&quot; % (hits, total) if total else &quot;—&quot;))
+
+ok = [r for r in runs if r[&quot;status&quot;] == &quot;ok&quot;]
+walls = [r[&quot;wall&quot;] for r in ok] or [0]
+cache = [j[&quot;cache&quot;] for r in runs for j in r[&quot;jobs&quot;].values() if j[&quot;cache&quot;] in (&quot;hit&quot;, &quot;miss&quot;)]
+print(&quot;\nЖалпы метрикалар (%d іске қосу):&quot; % len(runs))
+print(&quot;  Сәттілік деңгейі (success rate): %.0f%%&quot; % (100 * len(ok) / len(runs)))
+print(&quot;  Ұзақтығы: орташа %.1f с, p50 %.1f с, p95 %.1f с&quot; % (sum(walls) / len(walls), pct(walls, 50), pct(walls, 95)))
+if cache:
+    print(&quot;  Кэш тиімділігі (hit rate): %.0f%% (%d/%d)&quot; % (100 * cache.count(&quot;hit&quot;) / len(cache), cache.count(&quot;hit&quot;), len(cache)))
+fails, t_fail = [], None
+for r in runs:                                   # «қызылдан» «жасылға» дейінгі уақыт (MTTR)
+    t = datetime.strptime(r[&quot;ts&quot;], &quot;%Y-%m-%d %H:%M:%S&quot;)
+    if r[&quot;status&quot;] == &quot;failed&quot; and t_fail is None:
+        t_fail = t
+    elif r[&quot;status&quot;] == &quot;ok&quot; and t_fail is not None:
+        fails.append((t - t_fail).total_seconds())
+        t_fail = None
+if fails:
+    print(&quot;  Конвейерді қалпына келтіру (MTTR): орташа %.0f с, жағдай саны %d&quot; % (sum(fails) / len(fails), len(fails)))
+
+last = runs[-1]
+jobs = last[&quot;jobs&quot;]
+print(&quot;\nСоңғы конвейер #%d (%s), ұзақтығы %.1f с:&quot; % (last[&quot;run&quot;], last[&quot;label&quot;], last[&quot;wall&quot;]))
+print(&quot;  %-10s %7s %8s %8s %7s&quot; % (&quot;job&quot;, &quot;басталды&quot;, &quot;күтті&quot;, &quot;ұзақтығы&quot;, &quot;үлесі&quot;))
+for n, r in sorted(jobs.items(), key=lambda x: x[1][&quot;start&quot;]):
+    if r[&quot;status&quot;] == &quot;skipped&quot;:
+        continue
+    ready = max([jobs[d][&quot;end&quot;] for d in r[&quot;needs&quot;]] or [0])
+    print(&quot;  %-10s %7.1f %8.1f %8.1f %6.0f%%&quot; % (n, r[&quot;start&quot;], max(0, r[&quot;start&quot;] - ready), r[&quot;dur&quot;],
+                                               100 * r[&quot;dur&quot;] / last[&quot;wall&quot;]))
+length, path = critical_path(jobs)
+print(&quot;  Критикалық жол: %s = %.1f с&quot; % (&quot; → &quot;.join(path), length))
+slow = max(jobs, key=lambda n: jobs[n][&quot;dur&quot;])
+print(&quot;  Ең баяу job: %s (%.1f с) — оңтайландыруды осыдан бастаңыз&quot; % (slow, jobs[slow][&quot;dur&quot;]))
+cost = sum(r[&quot;dur&quot;] for r in jobs.values())
+print(&quot;  Runner уақыты (құны): %.1f с; параллельдік коэффициенті: %.2f&quot; % (cost, cost / last[&quot;wall&quot;]))</code></pre>
+<ol><li>Конвейерді екі рет іске қосыңыз: <code>python3 ci.py</code> → әр job-тың нәтижесі, мәтіндік Гант диаграммасы және «КОНВЕЙЕР: СӘТТІ · ≈ 19 с». Әр іске қосудың басында <code>clean</code> тізіміндегі қалталар өшіріледі — таза машина.</li><li><code>python3 metrics.py</code> → іске қосулар кестесі, жалпы метрикалар және соңғы конвейердің талдауы. Төмендегі кестені өз сандарыңызбен толтырыңыз.</li><li>Құлаған конвейер: requirements.txt-те <code>requests==2.32.3</code> жолын <code>requests==2.31.0</code> етіңіз (осалдығы белгілі нұсқа) → audit құлайды, deploy «өткізілді», «КОНВЕЙЕР: ҚҰЛАДЫ». logs/run-NNN/audit.log ішінен себебін табыңыз. Жолды қайтарып, конвейерді қайта іске қосыңыз → metrics.py-де сәттілік деңгейі &lt; 100% және MTTR (қызылдан жасылға дейінгі уақыт) пайда болады.</li><li>Түсіндіріңіз: неге конвейердің ұзақтығы ≈ 19 с, ал критикалық жол ≈ 13 с? Неге lint пен docs install-ға тәуелді емес, бірақ оны «күтті»? Неге орташа мәннен гөрі p95 маңызды?</li><li>Кодты түсіндіріңіз: order() не істейді және цикл болса не болады? run_job() уақытты қалай өлшейді? runs.jsonl-дің бір жолында не сақталады?</li></ol>
+<div class="table-wrap"><table><tr><th>Көрсеткіш</th><th>Мағынасы</th><th>Сіздің мәніңіз</th></tr><tr><td>Ұзақтығы (wall time)</td><td>push-тан нәтижеге дейінгі уақыт: әзірлеуші қанша күтеді</td><td></td></tr><tr><td>p50 / p95</td><td>медиана және «нашар жағдай»: іске қосулардың 95%-ы осыдан жылдам</td><td></td></tr><tr><td>Runner уақыты (құны)</td><td>барлық job ұзақтығының қосындысы — CI шотындағы runner-минуттар</td><td></td></tr><tr><td>Күту (кезек)</td><td>job дайын, бірақ бос runner жоқ</td><td></td></tr><tr><td>Критикалық жол</td><td>тәуелділіктер бойынша ең ұзақ тізбек — ең аз мүмкін уақыт</td><td></td></tr><tr><td>Ең баяу job және үлесі</td><td>оңтайландыруды неден бастау керек</td><td></td></tr><tr><td>Сәттілік деңгейі</td><td>сәтті іске қосулардың үлесі, %</td><td></td></tr><tr><td>MTTR</td><td>конвейер құлағаннан қайта «жасыл» болғанға дейінгі уақыт</td><td></td></tr></table></div>
+<p class="report-note"><b>Есепке:</b> pipeline.json, ci.py, metrics.py, базалық конвейердің нәтижесі, толтырылған көрсеткіштер кестесі, құлаған конвейер және MTTR, сұрақтарға жауап.</p>
+<h4>3-тапсырма. Кэштеу: тәуелділіктер және нәтижелер (20 мин, 15 ұпай)</h4>
+<p>Кэш — бұрын жасалған жұмыстың нәтижесін кілт (key) бойынша сақтап, келесі іске қосуда қайта пайдалану. Кілт кэштің мазмұнына әсер ететін барлық нәрседен құралады: ОЖ, Python нұсқасы және requirements.txt-тің хэші. Файл өзгерсе — хэш өзгереді — жаңа кілт — кэш «miss»; өзгермесе — «hit», пакеттер жүктелмейді. Кэштің екі түрі бар: 1) тәуелділіктер кэші — .deps қалпына келтіріледі, команда бәрібір іске қосылады, бірақ бірден бітеді; 2) нәтиже кэші — docs-тың кірісі (docs/*.md) өзгермесе, job мүлдем орындалмайды (skip_if_hit). GitHub Actions-та бұл <code>actions/cache</code> және <code>hashFiles()</code>.</p>
+<ol><li>ci.py ішінде <code>cache_key</code>, <code>restore_cache</code> және <code>save_cache</code> заглушкаларын (үш функцияны) өшіріп, орнына төмендегі кодты толық жазыңыз.</li><li>pipeline.json мазмұнын толық төмендегі нұсқамен ауыстырыңыз: name — «кэш», install және docs job-тарына cache қосылды.</li></ol>
+<p><b>Файл: ci.py — cache_key, restore_cache және save_cache орнына</b></p>
+<pre><code>def hash_files(pattern):
+    &quot;&quot;&quot;GitHub Actions-тағы hashFiles() сияқты: файлдардың мазмұнынан қысқа хэш.&quot;&quot;&quot;
+    h = hashlib.sha256()
+    for f in sorted(glob.glob(pattern, recursive=True)):
+        h.update(f.encode())
+        h.update(open(f, &quot;rb&quot;).read())
+    return h.hexdigest()[:12]
+
+
+def cache_key(job):
+    c = job.get(&quot;cache&quot;)
+    if not c:
+        return None
+    key = c[&quot;key&quot;].replace(&quot;{os}&quot;, sys.platform).replace(&quot;{pyver}&quot;, &quot;py%d.%d&quot; % sys.version_info[:2])
+    for pattern in re.findall(r&quot;\{hash:([^}]+)\}&quot;, key):
+        key = key.replace(&quot;{hash:%s}&quot; % pattern, hash_files(pattern))
+    return key
+
+
+def restore_cache(job, key):
+    src = os.path.join(CACHE_DIR, key)
+    if not os.path.isdir(src):
+        return &quot;miss&quot;
+    for p in job[&quot;cache&quot;][&quot;paths&quot;]:
+        shutil.rmtree(p, ignore_errors=True)
+        shutil.copytree(os.path.join(src, p), p)
+    return &quot;hit&quot;
+
+
+def save_cache(job, key):
+    dst = os.path.join(CACHE_DIR, key)
+    for p in job[&quot;cache&quot;][&quot;paths&quot;]:
+        if os.path.exists(p):
+            shutil.copytree(p, os.path.join(dst, p), dirs_exist_ok=True)</code></pre>
+<p><b>Файл: pipeline.json (жаңа нұсқа)</b></p>
+<pre><code>{
+  &quot;name&quot;: &quot;кэш&quot;,
+  &quot;clean&quot;: [&quot;.deps&quot;, &quot;dist&quot;, &quot;docs/site&quot;, &quot;deploy&quot;],
+  &quot;jobs&quot;: {
+    &quot;install&quot;: {&quot;run&quot;: &quot;{py} fake_pip.py&quot;,
+                &quot;cache&quot;: {&quot;key&quot;: &quot;deps-{os}-{pyver}-{hash:requirements.txt}&quot;, &quot;paths&quot;: [&quot;.deps&quot;]}},
+    &quot;lint&quot;:    {&quot;run&quot;: &quot;{py} -m compileall -q src tests&quot;},
+    &quot;test&quot;:    {&quot;run&quot;: &quot;{py} -m unittest discover -s tests -t .&quot;, &quot;needs&quot;: [&quot;install&quot;]},
+    &quot;build&quot;:   {&quot;run&quot;: &quot;{py} scripts/build.py&quot;, &quot;needs&quot;: [&quot;install&quot;]},
+    &quot;audit&quot;:   {&quot;run&quot;: &quot;{py} scripts/audit.py&quot;, &quot;needs&quot;: [&quot;install&quot;]},
+    &quot;docs&quot;:    {&quot;run&quot;: &quot;{py} scripts/docs.py&quot;,
+                &quot;cache&quot;: {&quot;key&quot;: &quot;docs-{hash:docs/*.md}&quot;, &quot;paths&quot;: [&quot;docs/site&quot;], &quot;skip_if_hit&quot;: true}},
+    &quot;deploy&quot;:  {&quot;run&quot;: &quot;{py} scripts/deploy.py&quot;, &quot;needs&quot;: [&quot;lint&quot;, &quot;test&quot;, &quot;build&quot;, &quot;audit&quot;, &quot;docs&quot;]}
+  }
+}</code></pre>
+<ol><li><code>python3 ci.py</code> → install: кэш <b>miss</b> (4,8 с), docs: <b>miss</b>. Тағы бір рет → install: <b>hit</b> (≈ 0,0 с), docs: <b>hit</b> (команда орындалмады). Конвейер ≈ 19 с → ≈ 12 с.</li><li>.ci_cache қалтасын ашыңыз: кілттердің атауы қандай? Кілттің әр бөлігі (linux / darwin / win32, py3.12, хэш) не үшін керек? Басқа ОЖ-дегі кэшті неге қолдануға болмайды?</li><li>Кэшті жарамсыз ету (invalidation): requirements.txt соңына <code>click==8.1.7</code> жолын қосыңыз → жаңа кілт, miss, 9 пакет жүктелді. Жолды өшіріңіз → ескі кілт, қайтадан hit. docs/index.md-ге бір жол қосыңыз → docs: miss.</li><li><code>python3 metrics.py</code> → кэш тиімділігі (hit rate).</li><li>Түсіндіріңіз: неге кілтке <code>{hash:requirements.txt}</code> қойдық, ал <code>{hash:src/**/*.py}</code> қоймадық? Кэш дұрыс жарамсызданбаса, қандай қате болады (ескі пакетпен тест өтеді, ал prod құлайды)? Неге тек сәтті job-тың нәтижесі кэшке сақталады?</li></ol>
+<p class="report-note"><b>Есепке:</b> өзгертілген код, miss → hit нәтижелері, .ci_cache мазмұны, invalidation тәжірибесі, hit rate, сұрақтарға жауап.</p>
+<h4>4-тапсырма. Параллельдеу: job-тардың DAG-ы (20 мин, 15 ұпай)</h4>
+<p>Конвейер — бағытталған ациклдік граф (DAG): job-тар — түйіндер, needs — бағыттар. Бір-біріне тәуелді емес job-тар (lint, docs, install; одан кейін test, build, audit) қатар орындала алады. Шектеу — бос runner саны (workers). Параллельдеу runner уақытын (құнын) азайтпайды, бірақ әзірлеушінің күту уақытын азайтады. Ең аз мүмкін уақыт — критикалық жол: runner қанша көп болса да, конвейер одан жылдам бітпейді.</p>
+<p>ci.py ішінде <code>run_parallel</code> заглушкасын өшіріп, орнына төмендегі кодты толық жазыңыз.</p>
+<p><b>Файл: ci.py — run_parallel орнына</b></p>
+<pre><code>def run_parallel(jobs, t0, logdir, workers):
+    &quot;&quot;&quot;DAG бойынша: needs-тері дайын job-тар бос «runner» болса бірден басталады.&quot;&quot;&quot;
+    res, running = {}, {}
+    with cf.ThreadPoolExecutor(max_workers=workers) as pool:
+        while len(res) &lt; len(jobs):
+            failed = any(r[&quot;status&quot;] == &quot;failed&quot; for r in res.values())
+            for n in order(jobs):
+                if n in res or n in running:
+                    continue
+                if failed:
+                    res[n] = skipped(n, jobs[n])  # fail fast: жаңа job бастамаймыз
+                elif all(res.get(d, {}).get(&quot;status&quot;) == &quot;ok&quot; for d in jobs[n].get(&quot;needs&quot;, [])) \
+                        and len(running) &lt; workers:
+                    running[n] = pool.submit(run_job, n, jobs[n], t0, logdir)
+            if running:
+                done, _ = cf.wait(running.values(), return_when=cf.FIRST_COMPLETED)
+                for n in [k for k, f in running.items() if f in done]:
+                    res[n] = running.pop(n).result()
+    return res</code></pre>
+<ol><li><code>python3 ci.py --workers 4 --label параллель</code> → Гант диаграммасында job-тар қатар тұр, ≈ 8 с.</li><li>Runner санын өзгертіп тәжірибе жасаңыз: <code>--workers 2</code>, <code>--workers 3</code>, <code>--workers 6</code> (label: <code>w2</code>, <code>w3</code>, <code>w6</code>). Кестеге ұзақтығын және runner уақытын жазыңыз. Қай мәннен кейін конвейер жылдамдамайды және неге?</li><li><code>python3 metrics.py</code> → workers=2 конвейерінде «күтті» бағанында нөлден үлкен мәндер бар — бұл кезек (queue time): job дайын, бірақ бос runner жоқ. Критикалық жол қандай?</li><li>Кодты түсіндіріңіз: run_parallel job-ты қандай екі шартпен бастайды? <code>cf.wait(..., FIRST_COMPLETED)</code> не үшін керек? Бір job құласа не болады (fail fast)?</li></ol>
+<div class="table-wrap"><table><tr><th>Runner саны (--workers)</th><th>Ұзақтығы, с</th><th>Runner уақыты, с</th></tr><tr><td>1</td><td></td><td></td></tr><tr><td>2</td><td></td><td></td></tr><tr><td>3</td><td></td><td></td></tr><tr><td>4</td><td></td><td></td></tr><tr><td>6</td><td></td><td></td></tr></table></div>
+<p class="report-note"><b>Есепке:</b> өзгертілген код, Гант диаграммасы, runner саны кестесі, кезек мысалы, критикалық жол, сұрақтарға жауап.</p>
+<h4>5-тапсырма. Тесттерді бөлу (sharding) және fail fast (25 мин, 15 ұпай)</h4>
+<p>Параллельдеуден кейін критикалық жолдың ең ұзақ буыны — test (≈ 7,5 с). Оны бір runner-де емес, бірнеше runner-де бөліп орындаймыз: тест файлдары өткен толық іске қосудың уақыты бойынша тең бөліктерге (shard) бөлінеді. Ең ұзақ файлдан бастап, әр файл ең бос бөлікке салынады (LPT әдісі) — бөліктер шамамен тең болады. pipeline.json-да бұл matrix: бір job сипаттамасынан үш job жасалады — test-1, test-2, test-3 (GitHub Actions-тағы <code>strategy.matrix</code>).</p>
+<p><b>Файл: run_tests.py</b></p>
+<pre><code># run_tests.py — тесттерді файл бойынша іске қосу, уақытын жазу және бөліктерге бөлу (sharding)
+#   python3 run_tests.py             — барлық тест, әр файлдың уақыты test_timings.json-ға жазылады
+#   python3 run_tests.py --shard 2/3 — тек 2-бөлік: файлдар уақыты бойынша 3 тең бөлікке бөлінеді
+import argparse
+import glob
+import json
+import os
+import subprocess
+import sys
+import time
+
+TIMINGS = &quot;test_timings.json&quot;
+
+ap = argparse.ArgumentParser()
+ap.add_argument(&quot;--shard&quot;, help=&quot;k/n, мысалы 2/3&quot;)
+a = ap.parse_args()
+
+files = sorted(f.replace(&quot;\\&quot;, &quot;/&quot;) for f in glob.glob(&quot;tests/test_*.py&quot;))
+timings = json.load(open(TIMINGS, encoding=&quot;utf-8&quot;)) if os.path.exists(TIMINGS) else {}
+
+if a.shard:
+    k, n = map(int, a.shard.split(&quot;/&quot;))
+    shards, load = [[] for _ in range(n)], [0.0] * n
+    for f in sorted(files, key=lambda f: -timings.get(f, 1.0)):   # ұзақ файлдар бірінші (LPT әдісі)
+        i = load.index(min(load))                                  # ең бос бөлікке саламыз
+        shards[i].append(f)
+        load[i] += timings.get(f, 1.0)
+    files = sorted(shards[k - 1])
+    print(&quot;Бөлік %d/%d: %d файл, болжам %.1f с&quot; % (k, n, len(files), load[k - 1]))
+
+failed = []
+for f in files:
+    t = time.time()
+    r = subprocess.run([sys.executable, &quot;-m&quot;, &quot;unittest&quot;, &quot;-q&quot;, f], capture_output=True, text=True,
+                       encoding=&quot;utf-8&quot;, errors=&quot;replace&quot;, env=dict(os.environ, PYTHONIOENCODING=&quot;utf-8&quot;))
+    dur = round(time.time() - t, 2)
+    timings[f] = dur
+    print(&quot;  %s %-28s %5.1f с&quot; % (&quot;✓&quot; if r.returncode == 0 else &quot;✗&quot;, f, dur))
+    if r.returncode != 0:
+        failed.append(f)
+        print(r.stderr[-600:])
+
+if not a.shard:                          # уақыттар тек толық іске қосудан жаңарады
+    with open(TIMINGS, &quot;w&quot;, encoding=&quot;utf-8&quot;) as fh:
+        json.dump(timings, fh, indent=2)
+print(&quot;Нәтиже: %d файл, құлағаны %d&quot; % (len(files), len(failed)))
+sys.exit(1 if failed else 0)</code></pre>
+<p>ci.py ішінде <code>expand_matrix</code> заглушкасын өшіріп, орнына төмендегі кодты толық жазыңыз. pipeline.json-ды толық ауыстырыңыз: name — «shard», test job-ы matrix-пен.</p>
+<p><b>Файл: ci.py — expand_matrix орнына</b></p>
+<pre><code>def expand_matrix(jobs):
+    &quot;&quot;&quot;test + matrix {&quot;shard&quot;: [1, 2, 3]} → test-1, test-2, test-3; needs-тегі «test» үшеуіне ауысады.&quot;&quot;&quot;
+    out, alias = {}, {}
+    for name, job in jobs.items():
+        if &quot;matrix&quot; not in job:
+            out[name] = job
+            continue
+        (var, values), = job[&quot;matrix&quot;].items()
+        alias[name] = []
+        for v in values:
+            j = json.loads(json.dumps(job).replace(&quot;{%s}&quot; % var, str(v)))
+            del j[&quot;matrix&quot;]
+            out[&quot;%s-%s&quot; % (name, v)] = j
+            alias[name].append(&quot;%s-%s&quot; % (name, v))
+    for job in out.values():
+        job[&quot;needs&quot;] = [x for d in job.get(&quot;needs&quot;, []) for x in alias.get(d, [d])]
+    return out</code></pre>
+<p><b>Файл: pipeline.json (соңғы нұсқа)</b></p>
+<pre><code>{
+  &quot;name&quot;: &quot;shard&quot;,
+  &quot;clean&quot;: [&quot;.deps&quot;, &quot;dist&quot;, &quot;docs/site&quot;, &quot;deploy&quot;],
+  &quot;jobs&quot;: {
+    &quot;install&quot;: {&quot;run&quot;: &quot;{py} fake_pip.py&quot;,
+                &quot;cache&quot;: {&quot;key&quot;: &quot;deps-{os}-{pyver}-{hash:requirements.txt}&quot;, &quot;paths&quot;: [&quot;.deps&quot;]}},
+    &quot;lint&quot;:    {&quot;run&quot;: &quot;{py} -m compileall -q src tests&quot;},
+    &quot;test&quot;:    {&quot;run&quot;: &quot;{py} run_tests.py --shard {shard}/3&quot;, &quot;matrix&quot;: {&quot;shard&quot;: [1, 2, 3]}, &quot;needs&quot;: [&quot;install&quot;]},
+    &quot;build&quot;:   {&quot;run&quot;: &quot;{py} scripts/build.py&quot;, &quot;needs&quot;: [&quot;install&quot;]},
+    &quot;audit&quot;:   {&quot;run&quot;: &quot;{py} scripts/audit.py&quot;, &quot;needs&quot;: [&quot;install&quot;]},
+    &quot;docs&quot;:    {&quot;run&quot;: &quot;{py} scripts/docs.py&quot;,
+                &quot;cache&quot;: {&quot;key&quot;: &quot;docs-{hash:docs/*.md}&quot;, &quot;paths&quot;: [&quot;docs/site&quot;], &quot;skip_if_hit&quot;: true}},
+    &quot;deploy&quot;:  {&quot;run&quot;: &quot;{py} scripts/deploy.py&quot;, &quot;needs&quot;: [&quot;lint&quot;, &quot;test&quot;, &quot;build&quot;, &quot;audit&quot;, &quot;docs&quot;]}
+  }
+}</code></pre>
+<ol><li>Алдымен уақыт деректерін жинаңыз: <code>python3 run_tests.py</code> → әр файлдың уақыты, test_timings.json жасалды. Оны ашып қараңыз.</li><li>Бөлуді тексеріңіз: <code>python3 run_tests.py --shard 1/3</code>, сосын <code>2/3</code> және <code>3/3</code> → әр бөліктің құрамы мен болжамы (≈ 2,8 / 2,3 / 2,6 с). Әр файл тек бір бөлікте ме?</li><li><code>python3 ci.py --workers 6</code> → 9 job, test-1, test-2, test-3 қатар, ≈ 4 с. <code>python3 metrics.py --compare</code> → базалық → кэш → параллель → shard: жылдамдау ≈ 5 есе.</li><li>Fail fast: src/journal/grades.py-де <code>n * 2</code>-ні <code>n * 3</code> етіңіз → бір бөлік құлайды, deploy өткізіледі; logs/run-NNN/test-*.log ішінен қатені табыңыз. Түзетіп, қайта іске қосыңыз.</li><li>Түсіндіріңіз: неге файлдар саны бойынша емес, уақыты бойынша бөлеміз? Бөлік саны 6 болса, неге жылдамдық 2 есе өспейді (test_export.py бір өзі 2,8 с)? Неге runner уақыты (құны) аздап өсті?</li></ol>
+<p class="report-note"><b>Есепке:</b> run_tests.py, өзгертілген ci.py және pipeline.json, бөліктер құрамы, shard конвейерінің нәтижесі, <code>metrics.py --compare</code> кестесі, fail fast мысалы, сұрақтарға жауап.</p>
+<h4>6-тапсырма. GitHub Actions, Docker кэші және жеке нұсқа (30 мин, 20 ұпай)</h4>
+<p>Жергілікті конвейерде табылған тәсілдерді нақты CI-ға көшіреміз. GitHub Actions-та әр job жаңа виртуалды машинада басталады, сондықтан кэш (<code>actions/cache</code>), бөліктер (<code>strategy.matrix</code>), тәуелділіктер (<code>needs</code>), ескі конвейерді тоқтату (<code>concurrency</code>) және артық іске қосылмау (<code>paths-ignore</code>) — жылдамдықтың негізгі құралдары. Docker образын жинағанда да кэш бар: әр Dockerfile нұсқауы — бір қабат; қабаттың кірісі өзгермесе, ол қайта жиналмайды (CACHED). Сондықтан сирек өзгеретіні (тәуелділіктер) — жоғарыда, жиі өзгеретіні (код) — төменде.</p>
+<p><b>Файл: .github/workflows/ci.yml</b></p>
+<pre><code># .github/workflows/ci.yml — оңтайландырылған конвейер: кэш, параллель job-тар, тесттерді бөлу
+name: CI
+on:
+  push:
+    branches: [main]
+    paths-ignore: [&quot;docs/**&quot;, &quot;**.md&quot;]        # тек құжаттама өзгерсе — конвейер іске қосылмайды
+  pull_request:
+
+concurrency:                                   # жаңа push ескі (енді қажетсіз) конвейерді тоқтатады
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:                                        # ең жылдам тексеріс — бірінші хабар береді
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m compileall -q src tests
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/audit.py
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: true                          # бір бөлік құласа, қалғандары тоқтатылады
+      matrix:
+        shard: [1, 2, 3]                       # 3 runner қатар: әрқайсысы тесттердің 1/3 бөлігі
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: &quot;3.12&quot;
+      - id: deps
+        uses: actions/cache@v4                 # тәуелділіктер кэші
+        with:
+          path: .deps
+          key: deps-${{ runner.os }}-py3.12-${{ hashFiles(&#x27;requirements.txt&#x27;) }}
+          restore-keys: deps-${{ runner.os }}-py3.12-
+      - if: steps.deps.outputs.cache-hit != &#x27;true&#x27;
+        run: python fake_pip.py
+      - run: python run_tests.py --shard ${{ matrix.shard }}/3
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/build.py
+      - uses: actions/upload-artifact@v4       # артефакт бір рет жиналады
+        with:
+          name: journal
+          path: dist/
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha                 # Docker қабаттарының кэші
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: [lint, audit, test, build]
+    if: github.ref == &#x27;refs/heads/main&#x27;
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: journal
+          path: dist/
+      - run: python scripts/deploy.py</code></pre>
+<p><b>Файл: Dockerfile</b></p>
+<pre><code># Қабаттар кэші: сирек өзгеретіні — жоғарыда, жиі өзгеретін код — төменде
+FROM python:3.12-slim
+WORKDIR /app
+# 1) тәуелділіктер: requirements.txt өзгермесе, бұл қабаттар CACHED болады
+COPY requirements.txt fake_pip.py ./
+RUN python fake_pip.py
+# 2) код: әр коммитте өзгереді, сондықтан ең соңында
+COPY VERSION ./
+COPY scripts/ scripts/
+COPY src/ src/
+RUN python scripts/build.py
+CMD [&quot;python&quot;, &quot;-c&quot;, &quot;print(&#x27;journal: образ дайын&#x27;)&quot;]</code></pre>
+<p><b>Файл: .dockerignore</b></p>
+<pre><code>.git
+.deps
+.ci_cache
+logs
+dist
+deploy
+docs/site
+runs.jsonl</code></pre>
+<p><b>Салыстыру үшін — ЖАМАН Dockerfile.slow (талдау үшін):</b></p>
+<pre><code># ЖАМАН мысал: кез келген файл өзгерсе, тәуелділіктер қайта орнатылады
+FROM python:3.12-slim
+WORKDIR /app
+COPY . .
+RUN python fake_pip.py
+RUN python scripts/build.py
+CMD [&quot;python&quot;, &quot;-c&quot;, &quot;print(&#x27;journal: образ дайын&#x27;)&quot;]</code></pre>
+<ol><li>ci.yml-ді оқып, сәйкестік кестесін толтырыңыз: ci.py / pipeline.json → GitHub Actions (cache → actions/cache + hashFiles, skip_if_hit → if: cache-hit != 'true', needs → needs, matrix → strategy.matrix, fail fast → strategy.fail-fast, clean → әр job жаңа runner-де, --workers → бір уақытта жұмыс істейтін runner-лер).</li><li>GitHub (қосымша): жобаны репозиторийге жүктеңіз (test_timings.json-ды да). Actions қойындысында бірінші және екінші іске қосудың уақытын салыстырыңыз: екіншісінде «Cache restored from key: deps-Linux-...».</li><li>Docker (бар болса): <code>docker build -t journal .</code> екі рет → екіншісінде барлық қабат CACHED. src/journal/auth.py-ге бос жол қосып, қайта жинаңыз → fake_pip қабаты CACHED, тек код қабаттары қайта жиналады. Dockerfile.slow-мен салыстырыңыз: <code>docker build -f Dockerfile.slow -t journal-slow .</code> — кодтағы бір өзгерістен кейін fake_pip қайта орындалады.</li><li>Нұсқаңыз бойынша тапсырманы орындаңыз (өз жұмысыңыз).</li></ol>
+<div class="table-wrap"><table><tr><th>Нұсқа</th><th>Тапсырма және кеңес</th><th>Нәтижені тексеру</th></tr><tr><td>1</td><td>Кэштің ішінара сәйкестігі (restore-keys): pipeline.json-да install кэшіне <code>"restore_keys": ["deps-{os}-{pyver}-"]</code> қосып, restore_cache-ті толық кілт табылмаса префиксі сәйкес келетін ең соңғы кэшті алатындай жетілдіру; статусы — «partial».</td><td>жаңа пакет қосқанда тек 1 пакет жүктеледі</td></tr><tr><td>2</td><td>Жол сүзгісі (paths-ignore): ci.py-ге <code>--changed файл ...</code> параметрі; өзгерген файлдардың бәрі pipeline.json-дағы <code>paths_ignore</code> үлгілеріне (<code>docs/*</code>, <code>*.md</code>) сай келсе, конвейер іске қосылмайды (fnmatch).</td><td>тек README.md өзгерсе — «өткізілді»</td></tr><tr><td>3</td><td>Инкременттік тесттер: run_tests.py-ге <code>--changed src/journal/grades.py</code> параметрі — тек өзгерген модульдің тесті (test_grades.py) орындалады.</td><td>1 файл, &lt; 1 с</td></tr><tr><td>4</td><td>Тұрақсыз (flaky) тесттер: run_tests.py-ге <code>--retries 1</code> — құлаған файл бір рет қайталанады; қайталауда өтсе, FLAKY деп белгіленіп, flaky.json-ға жазылады. Тексеру үшін кездейсоқ құлайтын тест жазыңыз (random).</td><td>FLAKY белгісі</td></tr><tr><td>5</td><td>Құн мен жылдамдық: bench.py — ci.py-ді workers = 1, 2, 3, 4, 6 мәндерімен іске қосып (subprocess), runs.jsonl-ден кесте жасайды және «ұзақтығы × runner уақыты» ең аз мәнді ұсынады.</td><td>кесте және ұсыныс</td></tr><tr><td>6</td><td>Timeout: pipeline.json-да job-қа <code>"timeout": 3</code> (секунд); ci.py уақыттан асқан job-ты тоқтатып (subprocess.run(timeout=...)), «timeout» деп белгілейді, metrics.py оларды бөлек санайды. docs-қа <code>"timeout": 1</code> қойып тексеріңіз.</td><td>docs: timeout, deploy өткізілді</td></tr></table></div>
+<p class="report-note"><b>Есепке:</b> ci.yml, Dockerfile, сәйкестік кестесі, (бар болса) GitHub Actions және docker build скриншоттары, нұсқаңыздың коды мен нәтижесі, <code>metrics.py --compare</code> қорытынды кестесі.</p>
+<h3>Тапсыру</h3>
+<ul><li>19_cicd қалтасын (.deps, .ci_cache, logs, dist, deploy қоспай) zip етіп немесе GitHub сілтемесін және есепті тапсырыңыз.</li><li>Есеп: титул, 1–6-тапсырмалардың нәтижелері, «дейін / кейін» кестесі (<code>metrics.py --compare</code>), қорытынды — 3–5 сөйлем: конвейер неше есе жылдамдады, қай тәсіл ең көп пайда берді және неге.</li></ul>
+<h3>Бағалау парағы</h3>
+<div class="table-wrap"><table><tr><th>№</th><th>Критерий</th><th>Ұпай</th></tr><tr><td>1</td><td>Жоба жасалған, қадамдар қолмен орындалып, уақыты өлшенген</td><td>10</td></tr><tr><td>2</td><td>Конвейер жүргізгіші, өнімділік көрсеткіштері, құлаған конвейер және MTTR</td><td>15</td></tr><tr><td>3</td><td>Кэштеу: кілт, hit / miss, invalidation, hit rate</td><td>15</td></tr><tr><td>4</td><td>Параллельдеу: DAG, runner саны тәжірибесі, кезек, критикалық жол</td><td>15</td></tr><tr><td>5</td><td>Тесттерді бөлу (sharding), matrix, fail fast, «дейін / кейін» салыстыру</td><td>15</td></tr><tr><td>6</td><td>GitHub Actions, Docker қабаттарының кэші және жеке нұсқа</td><td>20</td></tr><tr><td>7</td><td>Кодты түсіндіріп қорғау, бақылау сұрақтары</td><td>10</td></tr><tr><td></td><td><b>Барлығы</b></td><td><b>100</b></td></tr></table></div>
+<p>Бағалау шкаласы: 90–100 ұпай — «5» (өте жақсы); 70–89 — «4» (жақсы); 50–69 — «3» (қанағаттанарлық); 0–49 — «2» (қанағаттанарлықсыз).</p>
+<h3>Бақылау сұрақтары</h3>
+<ol><li>CI/CD конвейерінің өнімділігі қандай көрсеткіштермен өлшенеді? Әрқайсысының мағынасы қандай?</li><li>Конвейердің ұзақтығы (wall time) мен runner уақытының (құнының) айырмашылығы неде?</li><li>Неге орташа мәннен гөрі p95 маңызды?</li><li>Критикалық жол дегеніміз не және ол оңтайландыруда не үшін керек?</li><li>Кэш кілті неден құралады? Кэш қалай жарамсызданады (invalidation)?</li><li>Тәуелділіктер кэші мен нәтиже кэшінің айырмашылығы неде?</li><li>Параллельдеу қашан көмектеспейді? Runner санын көбейту неге шексіз жылдамдатпайды?</li><li>Тесттерді бөлу (sharding) қалай жүзеге асады? Неге уақыт бойынша бөлеміз?</li><li>Fail fast принципі CI-да қандай пайда береді?</li><li>Dockerfile-да нұсқаулардың реті неге маңызды (қабаттар кэші)?</li></ol></div><div class="next"><a class="btn ghost" href="#test">Келесі қадам: Тест</a></div></section>
+<section class="pane" id="test"><div id="quiz-head"></div><div id="quiz" data-topic="cicd"></div><div class="msg" id="quiz-msg"></div><div class="next"><a class="btn ghost" href="#ctf">Келесі қадам: CTF</a></div></section>
+<section class="pane" id="ctf"><p>Журнал файлдары берілген. <code>ls</code>, <code>cat</code>, <code>grep</code>, <code>sort</code>, <code>uniq</code>, <code>cut</code> командаларымен тергеу жүргізіп, жауапты <code>submit flag{...}</code> түрінде жіберіңіз. Командалар тізімі: <code>help</code>.</p><div data-ctf="cicd"></div><div class="next"><a class="btn ghost" href="#submit">Келесі қадам: Тапсыру</a></div></section>
+<section class="pane" id="submit">
+<p>Есепті (docx, pdf немесе zip) жүктеңіз немесе GitHub / Google Drive сілтемесін қалдырыңыз. Баға мен оқытушының пікірі <a href="cabinet.html">кабинетте</a> шығады.</p>
+<form id="submit-form" class="form" data-topic="CI/CD конвейерлерін өндірісте оңтайландыру">
+<div class="row"><label class="f">Нұсқа нөмірі<input name="variant" inputmode="numeric" placeholder="1–6"></label><label class="f">Есеп файлы (10 МБ-қа дейін)<input type="file" name="file" accept=".pdf,.docx,.doc,.zip,.png,.jpg,.jpeg,.pptx,.txt,.md,.py"></label></div>
+<label class="f">немесе сілтеме<input name="link" type="url" placeholder="https://github.com/..."></label>
+<label class="f">Пікір (міндетті емес)<textarea name="comment"></textarea></label>
+<div><button class="btn" type="submit">Жұмысты жіберу</button></div><div class="msg" id="submit-msg"></div>
+</form><div class="next"><a class="btn ghost" href="registry.html">Келесі тақырып: №20</a></div></section>
+</main>
+<footer class="foot"><div class="wrap"><span># КМ 06 «Ақпараттық жүйелерді автоматтандыру», Алматы экономикалық колледжі</span><span>оқытушы: Каким А.Д. &nbsp;|&nbsp; <a href="admin.html">admin</a></span></div></footer>
+<script src="assets/guard.js?v=2bec5877"></script><script src="assets/config.js?v=0be7ab0b"></script><script src="assets/games.js?v=4f2bd503"></script><script src="assets/ctf-data.js?v=25141da3"></script><script src="assets/terminal.js?v=d87fe8bc"></script><script src="assets/app.js?v=fb4dcf45"></script>
+</body>
+</html>

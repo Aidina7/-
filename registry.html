@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Артефакттар мен Docker образдарының репозиторийін басқару | ИС 3-1 оқу практикасы</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=790ff412">
+<script>(function(){var d=document.documentElement,mq=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"),s=null;
+try{s=localStorage.getItem("theme")}catch(e){}
+function apply(){var dark=s?s==="dark":!!(mq&&mq.matches);d.classList.toggle("dark",dark);
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?"#000000":"#ffffff"}
+apply();if(mq&&mq.addEventListener)mq.addEventListener("change",function(){if(!s)apply()});
+window.toggleTheme=function(){s=d.classList.contains("dark")?"light":"dark";try{localStorage.setItem("theme",s)}catch(e){}apply()};
+document.addEventListener("DOMContentLoaded",apply)})();</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1520'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='16' fill='%2339e58c'%3E&gt;_%3C/text%3E%3C/svg%3E">
+<script>window.QUIZ = [{"id": "rg01", "q": "Artifact Registry не үшін керек?", "o": ["Тек бастапқы кодты сақтау үшін", "Жиналған артефактілерді (образдар, пакеттер) нұсқалап сақтау, тарату және құқықтарды басқару үшін", "Тесттерді іске қосу үшін", "Логтарды жинау үшін"]}, {"id": "rg02", "q": "Docker образы қандай бөліктерден тұрады?", "o": ["Бір .tar файлдан", "Қабаттардан, config-тен және оларды тізімдейтін манифесттен", "Dockerfile-дан ғана", "Тег пен құпиясөзден"]}, {"id": "rg03", "q": "Тег пен digest-тің айырмашылығы?", "o": ["Айырмашылығы жоқ", "Тег — ауыстыруға болатын жапсырма; digest — мазмұнның sha256 хэші, ол ешқашан басқа образды көрсетпейді", "Digest — нұсқа нөмірі", "Тег — хэш"]}, {"id": "rg04", "q": "Образ қабатының мазмұны бір байтқа өзгерсе не болады?", "o": ["Digest сол күйі қалады", "Digest өзгереді — бұл басқа қабат", "Тег өзгереді", "Репозиторий қатені өзі түзетеді"]}, {"id": "rg05", "q": "Push кезінде HEAD /v2/<атау>/blobs/<digest> не үшін жіберіледі?", "o": ["Логин үшін", "Қабат репозиторийде бар ма — бар болса, қайта жүктелмейді", "Тегті өшіру үшін", "Манифестті жариялау үшін"]}, {"id": "rg06", "q": "Нұсқа 1.4.2. Үйлесімді жаңа мүмкіндік қосылды. SemVer бойынша келесі нұсқа?", "o": ["1.4.3", "1.5.0", "2.0.0", "1.4.2-1"]}, {"id": "rg07", "q": "1.4.3 жарияланғанда қай тегтер жаңа образға жылжиды?", "o": ["1.4.2", "1.4, 1 және latest", "Тек 1.4.3", "sha- тегтері"]}, {"id": "rg08", "q": "Неге prod-та latest тегін қолдануға болмайды?", "o": ["latest тегі жоқ", "Ол жылжымалы: ертең басқа образды көрсетеді, сондықтан нені іске қосқаныңыз белгісіз, кері қайтару қиын", "latest баяу жүктеледі", "Docker тыйым салады"]}, {"id": "rg09", "q": "Репозиторий 1.0.0 тегін қайта жариялауға 409 TAG_IMMUTABLE қайтарды. Дұрыс әрекет?", "o": ["Тегті күштеп қайта жазу", "1.0.0-ді өшіріп, қайта жүктеу", "Нұсқаны көтеру (1.0.1) және жаңа тегпен жариялау", "latest-ті ғана жариялау"]}, {"id": "rg10", "q": "publish қадамында тегтер қандай ретпен жариялануы керек?", "o": ["latest бірінші", "Ретінің маңызы жоқ", "Өзгермейтін тегтер (1.0.1, sha-…) бірінші — қабылданбаса, latest жылжымайды", "Тек latest"]}, {"id": "rg11", "q": "feature/login тармағынан жиналған образға қандай тегтер қойылады?", "o": ["latest және 1.0.1", "sha-… және feature-login", "Тек 1.0", "Ешқандай тег"]}, {"id": "rg12", "q": "Репозиторийге push құқығы кімде болуы керек?", "o": ["Барлық студентте", "Тек CI-дің сервистік аккаунтында (және әкімшіде); логин secrets-те", "Ешкімде", "Интернеттегі барлығында"]}, {"id": "rg13", "q": "GitHub Actions-та репозиторий құпиясөзі қайда сақталады?", "o": ["ci.yml ішінде", "README.md-де", "Secrets-те, workflow-ға орта айнымалысы ретінде беріледі", "Docker образында"]}, {"id": "rg14", "q": "Тазалау саясаты (cleanup policy) не үшін керек?", "o": ["Тегтерді өзгерту үшін", "Ескі, тегсіз образдарды автоматты жойып, орын мен ақыны үнемдеу үшін", "Құпиясөздерді жою үшін", "Конвейерді жылдамдату үшін"]}, {"id": "rg15", "q": "Қай тег Docker ережесіне сай ЕМЕС?", "o": ["1.4.2", "sha-3f9c2e1", "Prod!", "feature-login"]}, {"id": "rg16", "q": "Неге образды тег емес, digest бойынша орналастыру сенімдірек?", "o": ["Digest қысқа", "Digest мазмұнға бекітілген: тест өткен образ дәл сол күйінде prod-қа жетеді", "Тегтер баяу", "Digest-ке логин керек емес"]}];</script>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+<a class="brand" href="index.html"><span class="u">student</span><span class="at">@</span><span class="h">is31</span><span class="p">:~$</span><i class="cur"></i></a>
+<nav class="nav"><a href="index.html">тақырыптар</a><a href="games.html">ойындар</a><a href="cabinet.html">кабинет</a></nav>
+<div class="user" id="user"></div>
+<button class="theme-btn" type="button" onclick="toggleTheme()" title="Қараңғы режим / жарық режим" aria-label="Қараңғы режим"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+<main class="wrap">
+<div class="path"><a href="index.html">~/practicum</a>/<b>20_registry</b><span class="jump"><a href="inventory.html">07</a><a href="licenses.html">08</a><a href="anomaly.html">09</a><a href="sla.html">10</a><a href="gateway.html">11</a><a href="openapi.html">12</a><a href="deploy.html">13</a><a href="envconfig.html">14</a><a href="mesh.html">15</a><a href="tracing.html">16</a><a href="logs.html">17</a><a href="devops.html">18</a><a href="cicd.html">19</a><a href="registry.html" class="on">20</a></span></div>
+<div class="thead">
+<div><p class="tag-n">ПРАКТИКАЛЫҚ ЖҰМЫС №20</p>
+<h1>Артефакттар мен Docker образдарының репозиторийін басқару</h1>
+<p class="lead">Образдар репозиторийі: қабаттар, манифест, sha256 digest, Registry API v2, push құқығы, тегтер ережесі (SemVer, өзгермейтін тегтер, latest қаупі) және конвейердің publish қадамы.</p></div>
+<ul class="meta"><li><span>уақыты</span>2 сағат</li><li><span>бейне</span>1:32</li><li><span>тест</span>10 сұрақ, 3 әрекет</li><li><span>тіл</span>Python 3.10+</li></ul>
+</div>
+<div class="goals"><span>Сабақтан кейін сен:</span><b>Artifact Registry қызметін сипаттайды</b><b>Образдарды нұсқалау (tag) ережелерін түсіндіреді</b><b>Образдарды репозиторийге жариялайтын конвейер қадамын жазады</b></div>
+<nav class="tabs-t" id="tabs"><a href="#theory" data-tab="theory"><span>1</span>Теория</a><a href="#video" data-tab="video"><span>2</span>Бейне</a><a href="#files" data-tab="files"><span>3</span>Файлдар</a><a href="#tasks" data-tab="tasks"><span>4</span>Тапсырмалар</a><a href="#test" data-tab="test"><span>5</span>Тест</a><a href="#ctf" data-tab="ctf"><span>6</span>CTF</a><a href="#submit" data-tab="submit"><span>7</span>Тапсыру</a></nav>
+<section class="pane" id="theory"><div class="theory"><section>
+<h2>1. Artifact Registry дегеніміз не?</h2>
+<p><b>Артефакттар репозиторийі</b> — конвейер жинаған нәтижелерді (Docker/OCI образдары, Maven, npm, PyPI, Helm, apt пакеттері) бір жерде сақтайтын, нұсқалайтын және тарататын қызмет. Google Cloud-та бұл <b>Artifact Registry</b>; баламалары — GHCR (GitHub Container Registry), Docker Hub, Harbor, Nexus, JFrog Artifactory, Amazon ECR.</p>
+<div class="cards">
+<div class="card"><h4>Қол жеткізу құқықтары</h4><p>IAM рөлдері: reader — тек pull, writer — push; CI-да логин secrets-те</p></div>
+<div class="card"><h4>Өзгермейтін тегтер</h4><p>--immutable-tags: жарияланған 1.4.2-ні қайта жазуға болмайды</p></div>
+<div class="card"><h4>Тазалау саясаты</h4><p>cleanup policy: ескі, тегсіз образдарды автоматты жою</p></div>
+<div class="card"><h4>Осалдықтарды сканерлеу</h4><p>образдағы пакеттер осалдықтар базасымен салыстырылады</p></div>
+</div>
+<pre><code>gcloud artifacts repositories create journal --repository-format=docker \
+    --location=europe-west1 --immutable-tags
+gcloud auth configure-docker europe-west1-docker.pkg.dev
+docker push europe-west1-docker.pkg.dev/PROJECT/journal/journal:1.0.1</code></pre>
+</section>
+<section>
+<h2>2. Образ неден тұрады?</h2>
+<div class="flow">
+<div>Қабаттар<small>tar.gz, файлдар</small></div><span>+</span>
+<div>Config<small>Cmd, белгілер (labels)</small></div><span>→</span>
+<div>Манифест<small>қабаттар мен config тізімі</small></div><span>←</span>
+<div>Тег<small>1.0.1, latest — «жапсырма»</small></div>
+</div>
+<p>Әр бөлік мазмұнының sha256 хэшімен — <b>digest</b>-пен аталады. Мазмұн бір байтқа өзгерсе, digest те өзгереді. Сондықтан бірдей қабат қайта жүктелмейді, ал <code>journal@sha256:…</code> сілтемесі ешқашан басқа образды көрсетпейді.</p>
+<table>
+<tr><th>Registry HTTP API v2</th><th>Не істейді</th></tr>
+<tr><td><code>GET /v2/_catalog</code></td><td>репозиторийлер тізімі</td></tr>
+<tr><td><code>GET /v2/&lt;атау&gt;/tags/list</code></td><td>тегтер тізімі</td></tr>
+<tr><td><code>HEAD /v2/&lt;атау&gt;/blobs/&lt;digest&gt;</code></td><td>қабат бар ма (бар болса — жүктелмейді)</td></tr>
+<tr><td><code>POST /v2/&lt;атау&gt;/blobs/uploads/</code></td><td>қабатты жүктеу (digest тексеріледі)</td></tr>
+<tr><td><code>PUT /v2/&lt;атау&gt;/manifests/&lt;тег&gt;</code></td><td>манифестті тегпен жариялау</td></tr>
+<tr><td><code>GET /v2/&lt;атау&gt;/manifests/&lt;тег|digest&gt;</code></td><td>манифест және Docker-Content-Digest</td></tr>
+</table>
+</section>
+<section>
+<h2>3. Тегтерді нұсқалау ережелері</h2>
+<p>Нұсқа <b>SemVer</b> бойынша: MAJOR.MINOR.PATCH. PATCH — қате түзету, MINOR — үйлесімді жаңа мүмкіндік, MAJOR — үйлесімсіз өзгеріс.</p>
+<table>
+<tr><th>Тег</th><th>Түрі</th><th>Қашан ауысады</th></tr>
+<tr><td>1.4.2</td><td><span class="tag green">өзгермейтін</span></td><td>ешқашан</td></tr>
+<tr><td>sha-3f9c2e1</td><td><span class="tag green">өзгермейтін</span></td><td>ешқашан — коммитке бекітілген</td></tr>
+<tr><td>1.4 · 1</td><td><span class="tag amber">жылжымалы</span></td><td>жаңа patch / minor шыққанда</td></tr>
+<tr><td>latest</td><td><span class="tag red">жылжымалы</span></td><td>әр релизде</td></tr>
+<tr><td>feature-login</td><td><span class="tag amber">тармақ тегі</span></td><td>тармаққа әр push-та</td></tr>
+</table>
+<div class="callout warn">prod-та <code>latest</code> қолданылмайды: ертең ол басқа образды көрсетеді, ал кері қайтару мүмкін болмайды. Деплойға нақты нұсқа немесе digest беріледі: <code>college/journal@sha256:2f1a…</code></div>
+<pre><code>$ python3 push.py college/journal 1.0.0
+  ✗ college/journal:1.0.0 — 409 1.0.0 өзгермейтін тег: ол sha256:dee29bf10067-ке бекітілген</code></pre>
+</section>
+<section>
+<h2>4. Конвейердегі publish қадамы</h2>
+<div class="flow">
+<div>test ✓<small>тесттер өтті</small></div><span>→</span>
+<div>login<small>secrets-тен</small></div><span>→</span>
+<div>тегтер<small>VERSION + коммит + тармақ</small></div><span>→</span>
+<div>build + push<small>өзгермейтін тегтер бірінші</small></div><span>→</span>
+<div>digest<small>деплойға беріледі</small></div>
+</div>
+<pre><code>- uses: docker/metadata-action@v5
+  with:
+    images: ghcr.io/${{ github.repository_owner }}/journal
+    tags: |
+      type=semver,pattern={{version}},value=${{ env.VERSION }}
+      type=sha,prefix=sha-,format=short
+      type=raw,value=latest,enable={{is_default_branch}}
+- uses: docker/build-push-action@v6       <span class="c"># docker build + docker push</span></code></pre>
+<div class="callout">Жариялауды адам емес, конвейер жасайды: тегтер ереже бойынша қойылады, push құқығы тек CI-дің сервистік аккаунтында, ал әр push audit журналына жазылады.</div>
+</section>
+</div><div class="next"><a class="btn ghost" href="#video">Келесі қадам: Бейне</a></div></section>
+<section class="pane" id="video"><div class="video" id="video-box" data-topic="registry"></div>
+<p class="note">Бейне дыбыссыз, субтитрлері бар (1:32).</p><div class="next"><a class="btn ghost" href="#files">Келесі қадам: Файлдар</a></div></section>
+<section class="pane" id="files">
+<div class="files">
+<a class="file" href="files/praktikalyk_20_registry.pdf" target="_blank"><b>praktikalyk_20_registry.pdf</b><span>тапсырмалар PDF</span><em>ашу</em></a>
+</div>
+<div class="howto"><p>Бастапқы код (<b>20_registry</b> қалтасы) сабақта оқытушыдан беріледі. Қалай іске қосу керек:</p>
+<pre><code><span class="c"># 1. VS Code-та File → Open Folder → 20_registry</span>
+<span class="c"># 2. VS Code ішінде терминал ашыңыз: Terminal → New Terminal</span>
+<span class="c"># 3. README.txt ішіндегі командаларды орындаңыз, мысалы:</span>
+python main.py        <span class="c"># Mac-та: python3 main.py</span></code></pre></div>
+<div class="next"><a class="btn ghost" href="#tasks">Келесі қадам: Тапсырмалар</a></div></section>
+<section class="pane" id="tasks"><div class="tasks"><table class="task-info">
+<tr><td>Мақсаты</td><td>Образдар репозиторийінің (Google Artifact Registry, GHCR, Docker Hub, Harbor) жұмысын өз репозиторийіңізді жазу арқылы меңгеру: қабаттар мен манифест, sha256 digest, Registry HTTP API v2, push құқығы, тегтерді нұсқалау ережелері (SemVer, өзгермейтін және жылжымалы тегтер, latest қаупі, digest-ке бекіту) және образды конвейерде автоматты жариялайтын қадам.</td></tr>
+<tr><td>Оқыту нәтижелері</td><td>1. Artifact Registry қызметін сипаттайды.<br>2. Образдарды нұсқалау (tag) ережелерін түсіндіреді.<br>3. Образдарды репозиторийге жариялайтын конвейер қадамын жазады.</td></tr>
+<tr><td>Уақыты</td><td>50 минут (2 сағаттық тақырыптың практикалық бөлігі)</td></tr>
+<tr><td>Жұмыс түрі</td><td>Жеке немесе жұппен. Дайын файл берілмейді: әр файлды өзіңіз жасап, кодын жазасыз (код осы парақта толық берілген).</td></tr>
+<tr><td>Қажетті құралдар</td><td>Компьютер, VS Code, Python 3.10+ (тек стандартты кітапхана), Git, curl; қосымша: Docker, GitHub аккаунты</td></tr>
+</table>
+<h3>Жағдаят</h3>
+<p>Дүйсенбі таңы. Колледж серверінде <code>journal:latest</code> образы іске қосылды, бірақ бағалар беті ашылмайды. Кеше кешке біреу «аздап түзетіп», образды сол 1.4.0 тегімен қайта жүктеген: енді 1.4.0 деген екі түрлі образ бар, қайсысы дұрыс екенін ешкім білмейді, ал кері қайтаратын нұсқа жоқ. IT бөлімінің шешімі: образдарды өз репозиторийімізде сақтау, кім жүктей алатынын шектеу, жарияланған нұсқаны қайта жазуға тыйым салу, тегтерді нұсқадан автоматты түрде қою және жариялауды адам емес, конвейер жасайтын ету.</p>
+<div class="callout"><b>Жұмыс тәртібі.</b> Барлық файлды нөлден жасайсыз. Mac-та <code>python3</code>, Windows-та <code>python</code>. macOS-та 5000 порты AirPlay-ге бос емес, сондықтан репозиторий 5050 портында. Орта айнымалысын беру: Mac — <code>export REGISTRY_USER=ci-bot</code>; Windows PowerShell — <code>$env:REGISTRY_USER="ci-bot"</code>. Windows PowerShell-де <code>curl</code> орнына <code>curl.exe</code> жазыңыз.</div>
+<h3>Жұмысқа дайындық</h3>
+<ol><li>Жұмыс үстелінде <code>20_registry</code> қалтасын жасап, VS Code-та ашыңыз. Екі терминал ашыңыз (⊞ Split Terminal): 1-терминал — репозиторий, 2-терминал — жұмыс.</li><li>Жұмыс соңындағы құрылым: registry.json, registry.py, push.py, tags.py, publish.py, app/ (app.py, VERSION, Dockerfile), .github/workflows/publish.yml; storage/ қалтасын репозиторий өзі жасайды.</li></ol>
+<h3>Тапсырмалар</h3>
+<h4>1-тапсырма. Образдар репозиторийі: қабат, манифест, digest (20 мин, 30 ұпай)</h4>
+<p>Образ — бір файл емес: ол қабаттардан (layers, tar.gz), баптау файлынан (config) және оларды тізімдейтін манифесттен тұрады. Әр бөлік мазмұнының sha256 хэшімен (digest) аталады: мазмұн бір байтқа өзгерсе, digest те өзгереді. Тег — манифестке қойылған «жапсырма» ғана. Репозиторий (Docker Registry, Google Artifact Registry, GHCR, Harbor) бұларды HTTP API v2 арқылы сақтайды және береді. Біз сол API-дің негізгі бөлігін жазамыз: оқу — барлығына, жазу (push) — тек логині барларға.</p>
+<p><b>Файл: registry.json</b></p>
+<pre><code>{
+  &quot;listen&quot;: &quot;127.0.0.1:5050&quot;,
+  &quot;immutable_tags&quot;: &quot;^(\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?|sha-[0-9a-f]{7,40})$&quot;,
+  &quot;writers&quot;: {&quot;ci-bot&quot;: &quot;ci-S3cret-2026&quot;, &quot;teacher&quot;: &quot;T3acher-2026&quot;}
+}</code></pre>
+<p><b>Файл: registry.py</b></p>
+<pre><code># registry.py — оқу образдар репозиторийі (Docker Registry HTTP API v2-нің негізгі бөлігі)
+#   python3 registry.py      — http://127.0.0.1:5050  (баптаулары registry.json-да)
+# Деректер: storage/blobs/ — қабаттар sha256 бойынша; storage/repos/&lt;атау&gt;/tags.json — тег → digest
+import base64
+import hashlib
+import json
+import os
+import re
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+STORE = &quot;storage&quot;
+CFG = json.load(open(&quot;registry.json&quot;, encoding=&quot;utf-8&quot;))
+IMMUTABLE = re.compile(CFG[&quot;immutable_tags&quot;])
+PATH = re.compile(r&quot;^/v2/(?P&lt;name&gt;[a-z0-9._/-]+?)/(?P&lt;kind&gt;tags|manifests|blobs)/(?P&lt;ref&gt;.*)$&quot;)
+
+
+def blob_path(digest):
+    return os.path.join(STORE, &quot;blobs&quot;, digest.replace(&quot;:&quot;, &quot;_&quot;))
+
+
+def tags_file(name):
+    return os.path.join(STORE, &quot;repos&quot;, name, &quot;tags.json&quot;)
+
+
+def load_tags(name):
+    f = tags_file(name)
+    return json.load(open(f, encoding=&quot;utf-8&quot;)) if os.path.exists(f) else {}
+
+
+def audit(user, action, detail):
+    with open(os.path.join(STORE, &quot;audit.log&quot;), &quot;a&quot;, encoding=&quot;utf-8&quot;) as f:
+        f.write(&quot;%s %s %s %s\n&quot; % (time.strftime(&quot;%Y-%m-%dT%H:%M:%S&quot;), user, action, detail))
+
+
+class Registry(BaseHTTPRequestHandler):
+    def reply(self, code, data=b&quot;&quot;, headers=None, ctype=&quot;application/json&quot;):
+        body = data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode(&quot;utf-8&quot;)
+        self.send_response(code)
+        self.send_header(&quot;Docker-Distribution-API-Version&quot;, &quot;registry/2.0&quot;)
+        self.send_header(&quot;Content-Type&quot;, ctype)
+        self.send_header(&quot;Content-Length&quot;, str(len(body)))
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != &quot;HEAD&quot;:
+            self.wfile.write(body)
+
+    def error(self, code, err, msg):
+        self.reply(code, {&quot;errors&quot;: [{&quot;code&quot;: err, &quot;message&quot;: msg}]})
+
+    def user(self):
+        &quot;&quot;&quot;Basic auth: оқу — барлығына, жазу (push) — тек writers тізіміндегілерге.&quot;&quot;&quot;
+        auth = self.headers.get(&quot;Authorization&quot;, &quot;&quot;)
+        if auth.startswith(&quot;Basic &quot;):
+            name, _, password = base64.b64decode(auth[6:]).decode().partition(&quot;:&quot;)
+            if CFG[&quot;writers&quot;].get(name) == password:
+                return name
+        return None
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        if url.path == &quot;/v2/&quot;:
+            return self.reply(200, {})
+        if url.path == &quot;/v2/_catalog&quot;:
+            root = os.path.join(STORE, &quot;repos&quot;)
+            names = sorted(os.path.relpath(d, root).replace(&quot;\\&quot;, &quot;/&quot;) for d, _, fs in os.walk(root) if &quot;tags.json&quot; in fs)
+            return self.reply(200, {&quot;repositories&quot;: names})
+        m = PATH.match(url.path)
+        if not m:
+            return self.error(404, &quot;NOT_FOUND&quot;, &quot;белгісіз мекенжай&quot;)
+        name, kind, ref = m[&quot;name&quot;], m[&quot;kind&quot;], m[&quot;ref&quot;]
+        if kind == &quot;tags&quot; and ref == &quot;list&quot;:
+            return self.reply(200, {&quot;name&quot;: name, &quot;tags&quot;: sorted(load_tags(name))})
+        if kind == &quot;manifests&quot;:
+            digest = load_tags(name).get(ref, ref if ref.startswith(&quot;sha256:&quot;) else &quot;&quot;)
+            if not digest or not os.path.exists(blob_path(digest)):
+                return self.error(404, &quot;MANIFEST_UNKNOWN&quot;, &quot;манифест табылмады: %s:%s&quot; % (name, ref))
+            data = open(blob_path(digest), &quot;rb&quot;).read()
+            return self.reply(200, data, {&quot;Docker-Content-Digest&quot;: digest}, json.loads(data)[&quot;mediaType&quot;])
+        if kind == &quot;blobs&quot; and os.path.exists(blob_path(ref)):
+            return self.reply(200, open(blob_path(ref), &quot;rb&quot;).read(), {&quot;Docker-Content-Digest&quot;: ref},
+                              &quot;application/octet-stream&quot;)
+        self.error(404, &quot;BLOB_UNKNOWN&quot;, &quot;қабат табылмады: &quot; + ref)
+
+    do_HEAD = do_GET
+
+    def do_POST(self):                   # қабатты бір сұраумен жүктеу (monolithic upload)
+        url, user = urlsplit(self.path), self.user()
+        m = PATH.match(url.path)
+        if not user:
+            return self.error(401, &quot;UNAUTHORIZED&quot;, &quot;push үшін логин керек&quot;)
+        if not m or m[&quot;ref&quot;] != &quot;uploads/&quot;:
+            return self.error(404, &quot;NOT_FOUND&quot;, &quot;белгісіз мекенжай&quot;)
+        digest = parse_qs(url.query).get(&quot;digest&quot;, [&quot;&quot;])[0]
+        data = self.rfile.read(int(self.headers.get(&quot;Content-Length&quot;, 0)))
+        if digest != &quot;sha256:&quot; + hashlib.sha256(data).hexdigest():
+            return self.error(400, &quot;DIGEST_INVALID&quot;, &quot;мазмұнның хэші digest-пен сәйкес емес&quot;)
+        os.makedirs(os.path.dirname(blob_path(digest)), exist_ok=True)
+        open(blob_path(digest), &quot;wb&quot;).write(data)
+        self.reply(201, b&quot;&quot;, {&quot;Location&quot;: &quot;/v2/%s/blobs/%s&quot; % (m[&quot;name&quot;], digest), &quot;Docker-Content-Digest&quot;: digest})
+
+    def do_PUT(self):                    # манифестті тегпен жариялау
+        m, user = PATH.match(urlsplit(self.path).path), self.user()
+        if not user:
+            return self.error(401, &quot;UNAUTHORIZED&quot;, &quot;push үшін логин керек&quot;)
+        if not m or m[&quot;kind&quot;] != &quot;manifests&quot;:
+            return self.error(404, &quot;NOT_FOUND&quot;, &quot;белгісіз мекенжай&quot;)
+        name, tag = m[&quot;name&quot;], m[&quot;ref&quot;]
+        data = self.rfile.read(int(self.headers.get(&quot;Content-Length&quot;, 0)))
+        man = json.loads(data)
+        for b in [man[&quot;config&quot;]] + man[&quot;layers&quot;]:
+            if not os.path.exists(blob_path(b[&quot;digest&quot;])):
+                return self.error(400, &quot;MANIFEST_BLOB_UNKNOWN&quot;, &quot;алдымен қабатты жүктеңіз: &quot; + b[&quot;digest&quot;])
+        digest = &quot;sha256:&quot; + hashlib.sha256(data).hexdigest()
+        tags = load_tags(name)
+        old = tags.get(tag)
+        if old and old != digest and IMMUTABLE.match(tag):
+            audit(user, &quot;DENY&quot;, &quot;%s:%s %s&quot; % (name, tag, digest))
+            return self.error(409, &quot;TAG_IMMUTABLE&quot;, &quot;%s өзгермейтін тег: ол %s-ке бекітілген&quot; % (tag, old[:19]))
+        open(blob_path(digest), &quot;wb&quot;).write(data)
+        tags[tag] = digest
+        os.makedirs(os.path.dirname(tags_file(name)), exist_ok=True)
+        json.dump(tags, open(tags_file(name), &quot;w&quot;, encoding=&quot;utf-8&quot;), indent=2)
+        audit(user, &quot;PUSH&quot;, &quot;%s:%s %s%s&quot; % (name, tag, digest, &quot; (бұрын %s)&quot; % old if old and old != digest else &quot;&quot;))
+        self.reply(201, b&quot;&quot;, {&quot;Docker-Content-Digest&quot;: digest, &quot;Location&quot;: &quot;/v2/%s/manifests/%s&quot; % (name, digest)})
+
+    def log_message(self, fmt, *args):
+        print(&quot;%s %s&quot; % (self.command, self.path), args[1] if len(args) &gt; 1 else &quot;&quot;)
+
+
+os.makedirs(os.path.join(STORE, &quot;blobs&quot;), exist_ok=True)
+host, port = CFG[&quot;listen&quot;].split(&quot;:&quot;)
+print(&quot;Образдар репозиторийі: http://%s:%s/v2/  (деректер: %s/)&quot; % (host, port, STORE))
+ThreadingHTTPServer((host, int(port)), Registry).serve_forever()</code></pre>
+<p>Образға салынатын қосымша — app қалтасындағы үш файл:</p>
+<p><b>Файл: app/app.py</b></p>
+<pre><code># app.py — образға салынатын қосымша
+import os
+
+version = open(os.path.join(os.path.dirname(__file__), &quot;VERSION&quot;)).read().strip()
+print(&quot;Электронды журнал, нұсқа&quot;, version)</code></pre>
+<p><b>Файл: app/VERSION</b></p>
+<pre><code>1.0.0</code></pre>
+<p><b>Файл: app/Dockerfile</b></p>
+<pre><code>FROM python:3.12-slim
+WORKDIR /app
+COPY . .
+CMD [&quot;python&quot;, &quot;app.py&quot;]</code></pre>
+<p><b>Файл: push.py</b></p>
+<pre><code># push.py — образды жинап, репозиторийге жариялау («docker build» + «docker push» баламасы)
+#   python3 push.py college/journal 1.0.0 latest    — app/ қалтасынан образ, екі тегпен
+# Логин орта айнымалыларынан: REGISTRY_USER, REGISTRY_PASSWORD (CI-да — құпиялар/secrets)
+import base64
+import gzip
+import hashlib
+import io
+import json
+import os
+import sys
+import tarfile
+import urllib.error
+import urllib.request
+
+REGISTRY = os.environ.get(&quot;REGISTRY&quot;, &quot;http://127.0.0.1:5050&quot;)
+MANIFEST_TYPE = &quot;application/vnd.oci.image.manifest.v1+json&quot;
+
+
+def request(method, path, body=None, ctype=&quot;application/octet-stream&quot;):
+    req = urllib.request.Request(REGISTRY + path, data=body, method=method, headers={&quot;Content-Type&quot;: ctype})
+    user = os.environ.get(&quot;REGISTRY_USER&quot;)
+    if user:
+        token = base64.b64encode((&quot;%s:%s&quot; % (user, os.environ.get(&quot;REGISTRY_PASSWORD&quot;, &quot;&quot;))).encode()).decode()
+        req.add_header(&quot;Authorization&quot;, &quot;Basic &quot; + token)
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, r.headers, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read()
+
+
+def build_layer(folder):
+    &quot;&quot;&quot;Детерминистік tar.gz: файлдар бірдей болса — digest те бірдей (уақыт белгілері нөлденеді).&quot;&quot;&quot;
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode=&quot;w&quot;) as tar:
+        for root, dirs, files in os.walk(folder):
+            dirs.sort()
+            for f in sorted(files):
+                path = os.path.join(root, f)
+                info = tar.gettarinfo(path, arcname=os.path.relpath(path, folder).replace(&quot;\\&quot;, &quot;/&quot;))
+                info.mtime, info.mode, info.uid, info.gid, info.uname, info.gname = 0, 0o644, 0, 0, &quot;&quot;, &quot;&quot;
+                with open(path, &quot;rb&quot;) as fh:
+                    tar.addfile(info, fh)
+    return gzip.compress(buf.getvalue(), mtime=0)
+
+
+def push_blob(name, data):
+    digest = &quot;sha256:&quot; + hashlib.sha256(data).hexdigest()
+    if request(&quot;HEAD&quot;, &quot;/v2/%s/blobs/%s&quot; % (name, digest))[0] == 200:
+        print(&quot;  қабат бар, қайта жүктелмейді: %s&quot; % digest[:19])
+        return digest
+    code, _, body = request(&quot;POST&quot;, &quot;/v2/%s/blobs/uploads/?digest=%s&quot; % (name, digest), data)
+    if code != 201:
+        sys.exit(&quot;ҚАТЕ %d: %s&quot; % (code, body.decode()))
+    print(&quot;  жүктелді: %s (%d байт)&quot; % (digest[:19], len(data)))
+    return digest
+
+
+def push_image(name, tags, folder=&quot;app&quot;, labels=None):
+    layer = build_layer(folder)
+    config = json.dumps({&quot;architecture&quot;: &quot;amd64&quot;, &quot;os&quot;: &quot;linux&quot;,
+                         &quot;config&quot;: {&quot;Cmd&quot;: [&quot;python&quot;, &quot;app.py&quot;], &quot;Labels&quot;: labels or {}},
+                         &quot;rootfs&quot;: {&quot;type&quot;: &quot;layers&quot;, &quot;diff_ids&quot;: [&quot;sha256:&quot; + hashlib.sha256(gzip.decompress(layer)).hexdigest()]}},
+                        sort_keys=True).encode()
+    manifest = json.dumps({&quot;schemaVersion&quot;: 2, &quot;mediaType&quot;: MANIFEST_TYPE,
+                           &quot;config&quot;: {&quot;mediaType&quot;: &quot;application/vnd.oci.image.config.v1+json&quot;,
+                                      &quot;digest&quot;: push_blob(name, config), &quot;size&quot;: len(config)},
+                           &quot;layers&quot;: [{&quot;mediaType&quot;: &quot;application/vnd.oci.image.layer.v1.tar+gzip&quot;,
+                                       &quot;digest&quot;: push_blob(name, layer), &quot;size&quot;: len(layer)}]}, sort_keys=True).encode()
+    digest = &quot;sha256:&quot; + hashlib.sha256(manifest).hexdigest()
+    for tag in tags:                     # өзгермейтін тегтер бірінші: қате болса, latest жылжымайды
+        code, _, body = request(&quot;PUT&quot;, &quot;/v2/%s/manifests/%s&quot; % (name, tag), manifest, MANIFEST_TYPE)
+        if code != 201:
+            print(&quot;  ✗ %s:%s — %d %s&quot; % (name, tag, code, json.loads(body)[&quot;errors&quot;][0][&quot;message&quot;]))
+            return digest, False
+        print(&quot;  ✓ %s:%s → %s&quot; % (name, tag, digest[:19]))
+    return digest, True
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) &lt; 3:
+        sys.exit(&quot;Пайдалану: python3 push.py &lt;атау&gt; &lt;тег&gt; [тег ...]&quot;)
+    d, ok = push_image(sys.argv[1], sys.argv[2:])
+    print(&quot;digest:&quot;, d)
+    sys.exit(0 if ok else 1)</code></pre>
+<ol><li>1-терминал: <code>python3 registry.py</code> → «Образдар репозиторийі: http://127.0.0.1:5050/v2/». Бұл терминалды жаппаңыз — мұнда әр сұрау көрінеді.</li><li>2-терминал: API-ді тексеріңіз: <code>curl -i http://127.0.0.1:5050/v2/</code> → 200 және <code>Docker-Distribution-API-Version: registry/2.0</code>; <code>curl http://127.0.0.1:5050/v2/_catalog</code> → бос тізім.</li><li>Логинсіз push: <code>python3 push.py college/journal 1.0.0</code> → 401. Логинмен: <code>export REGISTRY_USER=ci-bot REGISTRY_PASSWORD=ci-S3cret-2026</code>, сосын <code>python3 push.py college/journal 1.0.0 latest</code> → екі «жүктелді», екі тег және соңында digest.</li><li>Сол команданы қайталаңыз → «қабат бар, қайта жүктелмейді», digest бұрынғыдай. Неге? (Детерминистік жинау: бірдей мазмұн → бірдей digest.)</li><li>Репозиторийді зерттеңіз: <code>curl http://127.0.0.1:5050/v2/college/journal/tags/list</code>; <code>curl -I http://127.0.0.1:5050/v2/college/journal/manifests/latest</code> → Docker-Content-Digest; манифестті digest бойынша алыңыз: <code>curl http://127.0.0.1:5050/v2/college/journal/manifests/sha256:...</code>. storage/ қалтасын ашыңыз: blobs, repos/college/journal/tags.json, audit.log.</li><li>Кодты түсіндіріңіз: неге POST кезінде мазмұнның хэші тексеріледі (DIGEST_INVALID)? PUT манифест неге алдымен қабаттардың бар-жоғын тексереді? user() функциясы push-ты кімге рұқсат етеді?</li></ol>
+<p class="report-note"><b>Есепке:</b> registry.py, push.py, 401 және 201 нәтижелері, tags/list және манифест, storage/ құрылымы, сұрақтарға жауап.</p>
+<h4>2-тапсырма. Тегтерді нұсқалау ережелері (15 мин, 30 ұпай)</h4>
+<p>Нұсқа SemVer бойынша жазылады: MAJOR.MINOR.PATCH (1.4.2). PATCH — қате түзету, MINOR — жаңа мүмкіндік (үйлесімді), MAJOR — үйлесімсіз өзгеріс. Тегтер екі түрлі: <b>өзгермейтін</b> (immutable) — 1.4.2, sha-3f9c2e1 — бір рет қойылады және ешқашан басқа образға ауыспайды; <b>жылжымалы</b> (mutable) — latest, 1.4, 1 — әр жаңа релизде жаңа образға «жылжиды». Сондықтан prod-та latest емес, нақты нұсқа немесе digest қолданылады: <code>college/journal@sha256:...</code> ешқашан өзгермейді. Ережені адам емес, скрипт сақтайды.</p>
+<p><b>Файл: tags.py</b></p>
+<pre><code># tags.py — образ тегтерінің ережелері: нұсқадан тегтерді автоматты жасау және тексеру
+#   python3 tags.py 1.4.2 3f9c2e1a7b main          — main тармағындағы коммитке қандай тегтер қойылады
+#   python3 tags.py --check latest 1.4.2 v1.4 &quot;Prod!&quot;   — тегтерді ережеге тексеру
+import re
+import sys
+
+DOCKER_TAG = re.compile(r&quot;^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$&quot;)      # Docker-дің ресми талабы
+SEMVER = re.compile(r&quot;^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$&quot;)    # MAJOR.MINOR.PATCH[-pre]
+
+
+def make_tags(version, sha, branch):
+    m = SEMVER.match(version)
+    if not m:
+        raise ValueError(&quot;VERSION semver форматында емес: %r (мысалы 1.4.2)&quot; % version)
+    major, minor, _, pre = m.groups()
+    if branch not in (&quot;main&quot;, &quot;master&quot;):  # жұмыс тармағы: тек коммит пен тармақ атауы
+        return [&quot;sha-&quot; + sha[:7], re.sub(r&quot;[^a-z0-9._-]&quot;, &quot;-&quot;, branch.lower())[:100]]
+    tags = [version, &quot;sha-&quot; + sha[:7]]   # өзгермейтін (immutable) тегтер — бірінші
+    if not pre:                          # 1.5.0-rc.1 сияқты алдын ала нұсқа latest болмайды
+        tags += [&quot;%s.%s&quot; % (major, minor), major, &quot;latest&quot;]          # жылжымалы (mutable) тегтер
+    return tags
+
+
+def check(tag):
+    &quot;&quot;&quot;(деңгей, хабар): error — Docker қабылдамайды, warn — келісімге сай емес немесе қауіпті.&quot;&quot;&quot;
+    if not DOCKER_TAG.match(tag):
+        return &quot;error&quot;, &quot;рұқсат етілген таңбалар: A-Z a-z 0-9 _ . - (≤128, басы . немесе - емес)&quot;
+    if tag == &quot;latest&quot;:
+        return &quot;warn&quot;, &quot;жылжымалы: әр релизде ауысады — prod-та digest қолданыңыз&quot;
+    if tag.startswith(&quot;v&quot;) and SEMVER.match(tag[1:]):
+        return &quot;warn&quot;, &quot;келісім бойынша v-сыз жазамыз: &quot; + tag[1:]
+    if re.fullmatch(r&quot;\d+(\.\d+)?&quot;, tag):
+        return &quot;warn&quot;, &quot;жылжымалы (MAJOR немесе MAJOR.MINOR): жаңа patch шыққанда ауысады&quot;
+    if SEMVER.match(tag) or re.fullmatch(r&quot;sha-[0-9a-f]{7,40}&quot;, tag):
+        return &quot;ok&quot;, &quot;өзгермейтін (immutable): бір рет қойылады&quot;
+    return &quot;ok&quot;, &quot;тармақ немесе орта тегі&quot;
+
+
+if __name__ == &quot;__main__&quot;:
+    if len(sys.argv) &gt; 1 and sys.argv[1] == &quot;--check&quot;:
+        bad = 0
+        for t in sys.argv[2:]:
+            level, msg = check(t)
+            bad += level == &quot;error&quot;
+            print(&quot;  %s %-12s %s&quot; % ({&quot;ok&quot;: &quot;✓&quot;, &quot;warn&quot;: &quot;!&quot;, &quot;error&quot;: &quot;✗&quot;}[level], t, msg))
+        sys.exit(1 if bad else 0)
+    version, sha, branch = sys.argv[1:4]
+    for t in make_tags(version, sha, branch):
+        print(&quot;  %-20s %s&quot; % (t, check(t)[1]))</code></pre>
+<ol><li><code>python3 tags.py 1.4.2 3f9c2e1a7b main</code> → бес тег және әрқайсысының түрі. <code>1.5.0-rc.1</code> нұсқасы үшін және <code>feature/Login-Page</code> тармағы үшін қайталаңыз: қай тегтер жоқ және неге?</li><li>Тексеру: <code>python3 tags.py --check latest 1.4.2 v1.4.2 1.4 "Prod!" .hidden sha-3f9c2e1 staging</code> → ✓, ! және ✗ белгілері, шығу коды 1.</li><li>Өзгермейтін тег: app/app.py соңына <code>print("түзету")</code> жолын қосып, <code>python3 push.py college/journal 1.0.0</code> → <b>409 TAG_IMMUTABLE</b> (registry.json-дағы immutable_tags ережесі). Ал <code>python3 push.py college/journal latest</code> → өтеді: latest жылжыды. storage/audit.log-тан DENY жазбасын табыңыз.</li><li>Digest-ке бекіту: 1-тапсырмадағы 1.0.0 digest-і бойынша манифест әлі бар ма? <code>curl -I .../manifests/1.0.0</code> және <code>.../manifests/latest</code> digest-терін салыстырыңыз. Қайсысын prod-қа берер едіңіз?</li><li>Түсіндіріңіз: неге prod-та latest-ке сенуге болмайды? sha-тег не үшін керек? Неге 1.0.0-ді қайта жазуға тыйым салынған, ал 1.0-ді жылжытуға рұқсат?</li></ol>
+<div class="table-wrap"><table><tr><th>Тег</th><th>Түрі</th><th>Қашан ауысады</th></tr><tr><td>1.4.2</td><td>өзгермейтін (нұсқа)</td><td>ешқашан</td></tr><tr><td>sha-3f9c2e1</td><td>өзгермейтін (коммит)</td><td>ешқашан</td></tr><tr><td>1.4</td><td>жылжымалы</td><td>1.4.3 шыққанда</td></tr><tr><td>1</td><td>жылжымалы</td><td>1.5.0 немесе 1.4.3 шыққанда</td></tr><tr><td>latest</td><td>жылжымалы</td><td>әр релизде (main тармағы)</td></tr><tr><td>feature-login-page</td><td>тармақ тегі</td><td>тармаққа әр push-та</td></tr></table></div>
+<p class="report-note"><b>Есепке:</b> tags.py, тегтер тізімдері, --check нәтижесі, 409 және audit.log-тағы DENY, digest салыстыруы, сұрақтарға жауап.</p>
+<h4>3-тапсырма. Конвейердің publish қадамы, жеке нұсқа (15 мин, 30 ұпай)</h4>
+<p>Жариялау — конвейердің тесттерден кейінгі қадамы: нұсқаны VERSION файлынан, коммит пен тармақты git-тен алады, тегтерді ереже бойынша жасап тексереді, образды жинап жариялайды, digest бойынша қайта алып тексереді және деплойға digest береді (image.json). Логин мен құпиясөз кодта емес — CI құпияларында (secrets) және орта айнымалыларында. Өзгермейтін тегтер бірінші жарияланады: 1.0.0 қабылданбаса, latest жылжымайды — конвейер құлайды.</p>
+<p><b>Файл: publish.py</b></p>
+<pre><code># publish.py — конвейердің «publish» қадамы: образды жинап, ережеге сай тегтермен репозиторийге жариялау
+#   python3 publish.py
+# Деректер: нұсқа — app/VERSION, коммит пен тармақ — git (CI-да GITHUB_SHA, GITHUB_REF_NAME),
+# логин — REGISTRY_USER / REGISTRY_PASSWORD. Нәтиже: image.json (digest — деплойға осы беріледі)
+import json
+import os
+import subprocess
+import sys
+
+import push
+import tags
+
+IMAGE = os.environ.get(&quot;IMAGE_NAME&quot;, &quot;college/journal&quot;)
+
+
+def git(*args):
+    try:
+        return subprocess.run([&quot;git&quot;, *args], capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return &quot;&quot;
+
+
+version = open(&quot;app/VERSION&quot;, encoding=&quot;utf-8&quot;).read().strip()
+sha = os.environ.get(&quot;GITHUB_SHA&quot;) or git(&quot;rev-parse&quot;, &quot;HEAD&quot;) or &quot;0000000&quot;
+branch = os.environ.get(&quot;GITHUB_REF_NAME&quot;) or git(&quot;rev-parse&quot;, &quot;--abbrev-ref&quot;, &quot;HEAD&quot;) or &quot;main&quot;
+print(&quot;▶ publish: %s · нұсқа %s · коммит %s · тармақ %s&quot; % (IMAGE, version, sha[:7], branch))
+
+# 1) тегтер ережеге сай ма
+tag_list = tags.make_tags(version, sha, branch)
+errors = [t for t in tag_list if tags.check(t)[0] == &quot;error&quot;]
+if errors:
+    sys.exit(&quot;ҚАТЕ: тегтер ережеге сай емес: %s&quot; % &quot;, &quot;.join(errors))
+print(&quot;  тегтер:&quot;, &quot;, &quot;.join(tag_list))
+
+# 2) жинау және жариялау (OCI белгілері: образ қай нұсқадан, қай коммиттен жиналды)
+labels = {&quot;org.opencontainers.image.version&quot;: version, &quot;org.opencontainers.image.revision&quot;: sha,
+          &quot;org.opencontainers.image.source&quot;: &quot;https://github.com/college/journal&quot;}
+digest, ok = push.push_image(IMAGE, tag_list, &quot;app&quot;, labels)
+if not ok:
+    sys.exit(&quot;PUBLISH ҚҰЛАДЫ: нұсқаны көтеріңіз (app/VERSION) — жарияланған нұсқаны қайта жазуға болмайды&quot;)
+
+# 3) тексеру: репозиторийден digest бойынша қайта алып, салыстыру
+code, headers, body = push.request(&quot;GET&quot;, &quot;/v2/%s/manifests/%s&quot; % (IMAGE, digest))
+if code != 200 or headers.get(&quot;Docker-Content-Digest&quot;) != digest:
+    sys.exit(&quot;ҚАТЕ: образ digest бойынша табылмады&quot;)
+ref = &quot;%s/%s@%s&quot; % (push.REGISTRY.split(&quot;://&quot;)[-1], IMAGE, digest)
+with open(&quot;image.json&quot;, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+    json.dump({&quot;image&quot;: IMAGE, &quot;version&quot;: version, &quot;digest&quot;: digest, &quot;tags&quot;: tag_list, &quot;ref&quot;: ref}, f, indent=2)
+print(&quot;  тексерілді ✓  деплойға: %s&quot; % ref)</code></pre>
+<p><b>Файл: .github/workflows/publish.yml</b></p>
+<pre><code># .github/workflows/publish.yml — тесттер өткен соң образды жинап, GHCR-ге (GitHub Container Registry) жариялау
+name: publish
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write                          # GHCR-ге push жасау құқығы (тек осы workflow-ға)
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo &quot;VERSION=$(cat app/VERSION)&quot; &gt;&gt; &quot;$GITHUB_ENV&quot;
+
+      - uses: docker/login-action@v3       # docker login: құпия кодта емес, secrets-те
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta                           # тегтер ережесі: 1.0.1, 1.0, sha-3f9c2e1, latest
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/journal
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.VERSION }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.VERSION }}
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - id: build                          # docker build + docker push
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Деплойға берілетін digest
+        run: echo &quot;${{ steps.build.outputs.digest }}&quot;</code></pre>
+<ol><li>Репозиторийді тазадан бастаңыз: 1-терминалда Ctrl+C, storage қалтасын өшіріп, <code>python3 registry.py</code>. app/app.py-ден <code>print("түзету")</code> жолын өшіріңіз.</li><li>Git: <code>git init -b main</code>, <code>git add .</code>, <code>git commit -m "1.0.0"</code>. Сосын <code>python3 publish.py</code> → тегтер: 1.0.0, sha-xxxxxxx, 1.0, 1, latest; «тексерілді ✓» және image.json.</li><li>app.py-ге өзгеріс енгізіп, коммит жасап, publish-ті қайта іске қосыңыз → 1.0.0 қабылданбайды, «PUBLISH ҚҰЛАДЫ», latest жылжымады. app/VERSION-ды 1.0.1 етіп, коммит, publish → 1.0.1 жарияланды, latest пен 1.0 жаңа образға ауысты; tags/list-ті тексеріңіз.</li><li>Жұмыс тармағы: <code>git checkout -b feature/login</code>, publish → тек sha- және feature-login тегтері, latest қозғалмады.</li><li>publish.yml-ді publish.py-мен сәйкестендіріңіз: docker/login-action ↔ REGISTRY_USER / PASSWORD, metadata-action ↔ tags.py, build-push-action ↔ push.py, steps.build.outputs.digest ↔ image.json. GitHub бар болса: репозиторийге жүктеп, Packages бөлімінде образды көріңіз.</li><li>Нұсқаңыз бойынша тапсырманы орындаңыз (өз жұмысыңыз).</li></ol>
+<div class="table-wrap"><table><tr><th>Нұсқа</th><th>Тапсырма және кеңес</th><th>Нәтижені тексеру</th></tr><tr><td>1</td><td>Тазалау саясаты (cleanup policy): registry.py-ге <code>DELETE /v2/&lt;атау&gt;/manifests/&lt;digest&gt;</code> қосып (сол digest-ке қойылған тегтер өшеді), cleanup.py жазу: соңғы 3 SemVer нұсқасы қалады, қалғаны жойылады; <code>--dry-run</code> тек тізімді көрсетеді.</td><td>4 нұсқадан 1-і жойылды</td></tr><tr><td>2</td><td>Жоғарылату (promote): <code>python3 publish.py --promote 1.0.1 prod</code> — образды қайта жинамай, бар манифестті жаңа тегпен жариялау (GET манифест → PUT prod); digest-тердің бірдей екенін тексеру.</td><td>prod digest = 1.0.1 digest</td></tr><tr><td>3</td><td>Қоқыс жинау (garbage collection): gc.py — ешбір тег сілтемейтін манифесттерді және ешбір манифест сілтемейтін қабаттарды storage/blobs-тан тауып, көлемін есептеп жою.</td><td>босаған байт саны</td></tr><tr><td>4</td><td>Digest-ке бекітуді тексеру: deploy.yaml (Kubernetes) файлындағы <code>image:</code> жолдарын тексеретін check_pins.py: <code>:latest</code> немесе digest-сіз образ — қате; <code>--fix</code> тегті репозиторийден digest-ке ауыстырады.</td><td>image: ...@sha256:...</td></tr><tr><td>5</td><td>Белгілер саясаты: registry.py манифестті қабылдамас бұрын config-тегі OCI белгілерін тексереді: org.opencontainers.image.revision мен version болмаса — 400 LABELS_REQUIRED.</td><td>push.py (белгісіз) қабылданбайды, publish.py өтеді</td></tr><tr><td>6</td><td>Оқу құқықтары: registry.json-ға readers тізімі және <code>"private": true</code>; жабық репозиторийде GET сұрауларына да логин керек (401), ал readers-тегі пайдаланушы push жасай алмайды (403).</td><td>401 / 403 / 200</td></tr></table></div>
+<p class="report-note"><b>Есепке:</b> publish.py, publish.yml, image.json, 409 және 1.0.1 нәтижелері, тармақ тегтері, нұсқаңыздың коды мен нәтижесі.</p>
+<h3>Тапсыру</h3>
+<ul><li>20_registry қалтасын (storage қоспай) zip етіп және есепті тапсырыңыз.</li><li>Есеп: титул, 1–3-тапсырмалардың нәтижелері, қорытынды — 3–5 сөйлем: неге образды тег емес, digest бойынша орналастыру сенімді және тегтер ережесі командаға не береді.</li></ul>
+<h3>Бағалау парағы</h3>
+<div class="table-wrap"><table><tr><th>№</th><th>Критерий</th><th>Ұпай</th></tr><tr><td>1</td><td>Репозиторий мен push жұмыс істейді; қабат, манифест, digest, API және push құқығы түсіндірілген</td><td>30</td></tr><tr><td>2</td><td>Тегтер ережесі: SemVer, өзгермейтін / жылжымалы тегтер, 409, digest-ке бекіту</td><td>30</td></tr><tr><td>3</td><td>publish қадамы, publish.yml және жеке нұсқа</td><td>30</td></tr><tr><td>4</td><td>Кодты түсіндіріп қорғау, бақылау сұрақтары</td><td>10</td></tr><tr><td></td><td><b>Барлығы</b></td><td><b>100</b></td></tr></table></div>
+<p>Бағалау шкаласы: 90–100 ұпай — «5» (өте жақсы); 70–89 — «4» (жақсы); 50–69 — «3» (қанағаттанарлық); 0–49 — «2» (қанағаттанарлықсыз).</p>
+<h3>Бақылау сұрақтары</h3>
+<ol><li>Artifact Registry (артефакттар репозиторийі) дегеніміз не және онда қандай форматтар сақталады?</li><li>Docker образы қандай бөліктерден тұрады (қабаттар, config, манифест)?</li><li>Digest дегеніміз не? Тег пен digest-тің айырмашылығы неде?</li><li>Registry HTTP API v2-нің негізгі сұрауларын атаңыз.</li><li>SemVer бойынша MAJOR, MINOR, PATCH қашан өседі?</li><li>Өзгермейтін және жылжымалы тегтерге мысал келтіріп, қолданылу орнын түсіндіріңіз.</li><li>Неге prod-та latest тегін қолдануға болмайды?</li><li>Репозиторийге push құқығы кімде болуы керек? Құпиясөз CI-да қалай сақталады?</li><li>Тазалау саясаты (cleanup policy) не үшін керек?</li><li>publish қадамы конвейердің қай жерінде тұрады және не істейді?</li></ol></div><div class="next"><a class="btn ghost" href="#test">Келесі қадам: Тест</a></div></section>
+<section class="pane" id="test"><div id="quiz-head"></div><div id="quiz" data-topic="registry"></div><div class="msg" id="quiz-msg"></div><div class="next"><a class="btn ghost" href="#ctf">Келесі қадам: CTF</a></div></section>
+<section class="pane" id="ctf"><p>Журнал файлдары берілген. <code>ls</code>, <code>cat</code>, <code>grep</code>, <code>sort</code>, <code>uniq</code>, <code>cut</code> командаларымен тергеу жүргізіп, жауапты <code>submit flag{...}</code> түрінде жіберіңіз. Командалар тізімі: <code>help</code>.</p><div data-ctf="registry"></div><div class="next"><a class="btn ghost" href="#submit">Келесі қадам: Тапсыру</a></div></section>
+<section class="pane" id="submit">
+<p>Есепті (docx, pdf немесе zip) жүктеңіз немесе GitHub / Google Drive сілтемесін қалдырыңыз. Баға мен оқытушының пікірі <a href="cabinet.html">кабинетте</a> шығады.</p>
+<form id="submit-form" class="form" data-topic="Артефакттар мен Docker образдарының репозиторийін басқару">
+<div class="row"><label class="f">Нұсқа нөмірі<input name="variant" inputmode="numeric" placeholder="1–6"></label><label class="f">Есеп файлы (10 МБ-қа дейін)<input type="file" name="file" accept=".pdf,.docx,.doc,.zip,.png,.jpg,.jpeg,.pptx,.txt,.md,.py"></label></div>
+<label class="f">немесе сілтеме<input name="link" type="url" placeholder="https://github.com/..."></label>
+<label class="f">Пікір (міндетті емес)<textarea name="comment"></textarea></label>
+<div><button class="btn" type="submit">Жұмысты жіберу</button></div><div class="msg" id="submit-msg"></div>
+</form></section>
+</main>
+<footer class="foot"><div class="wrap"><span># КМ 06 «Ақпараттық жүйелерді автоматтандыру», Алматы экономикалық колледжі</span><span>оқытушы: Каким А.Д. &nbsp;|&nbsp; <a href="admin.html">admin</a></span></div></footer>
+<script src="assets/guard.js?v=2bec5877"></script><script src="assets/config.js?v=0be7ab0b"></script><script src="assets/games.js?v=4f2bd503"></script><script src="assets/ctf-data.js?v=25141da3"></script><script src="assets/terminal.js?v=d87fe8bc"></script><script src="assets/app.js?v=fb4dcf45"></script>
+</body>
+</html>
